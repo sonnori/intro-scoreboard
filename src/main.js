@@ -16,6 +16,7 @@ import {
   freeSoloColor,
 } from './store.js';
 import * as net from './api.js';
+import { startHome } from './home.js';
 import { PHOTOS } from './photos.js';
 
 const $ = (id) => document.getElementById(id);
@@ -1380,15 +1381,13 @@ const loginSheet = $('loginSheet');
 
 function openLogin() {
   $('loginError').hidden = true;
-  $('loginPassword').value = '';
   loginSheet.showModal();
-  setTimeout(() => $('loginPassword').focus(), 40);
 }
 
 $('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
-    await net.login($('loginPassword').value);
+    await net.login();
     loginSheet.close();
     applyAccess();
     render();
@@ -1409,27 +1408,35 @@ $('lockBtn').addEventListener('click', async () => {
 });
 
 function applyAccess() {
-  const onServer = net.api.mode === 'server';
   const label = $('modeLabel');
-  if (!onServer) {
-    label.hidden = !net.api.authed; // the login sheet already says where we are
-    label.textContent = 'เก็บข้อมูลในเครื่องนี้';
-  } else if (net.api.degraded) {
-    // Deployed without a data store: each instance keeps its own copy, so two
-    // devices would quietly disagree. Say it out loud.
+  if (net.api.degraded) {
+    // Firestore keeps its own on-disk copy, so reaching here means worse than
+    // a flaky connection. Say it out loud rather than let the operator find
+    // out when an edit fails to travel.
     label.hidden = false;
-    label.textContent = 'ยังไม่ได้ต่อที่เก็บข้อมูล — จออาจไม่ตรงกัน';
+    label.textContent = 'ต่อฐานข้อมูลไม่ได้ — ใช้สำเนาในเครื่องนี้';
+  } else if (net.api.strangerEmail) {
+    label.hidden = false;
+    label.textContent = `${net.api.strangerEmail} ยังไม่อยู่ในรายชื่อ`;
   } else {
     label.hidden = true;
   }
   $('lockBtn').hidden = false;
-  $('lockBtn').textContent = net.api.authed ? 'ล็อก' : 'ปลดล็อก';
+  $('lockBtn').textContent = net.api.authed ? 'ออกจากระบบ' : 'เข้าสู่ระบบ';
   document.body.classList.toggle('locked', !net.api.authed);
 }
 
 /* ── boot ──────────────────────────────────────────────── */
 
 (async () => {
+  // No board id in the URL means the front door, not a scoreboard. The two
+  // share one page because Vite builds a single entry; the route decides.
+  if (!net.boardIdFromUrl()) {
+    await net.whenReady();
+    await startHome();
+    return;
+  }
+
   const data = await net.bootstrap(defaults);
   state = hydrate(data.match);
   presets = data.presets || [];
@@ -1474,6 +1481,10 @@ function applyAccess() {
   });
 
   applyAccess();
+  net.onAccessChange(() => {
+    applyAccess();
+    render();
+  });
   $('soundBtn').setAttribute('aria-pressed', String(state.sound));
   syncDrawer();
   renderPresets();

@@ -11,3 +11,9 @@ Scoreboard.app/
 
 # ต้นฉบับก่อนย่อ เก็บไว้กันพลาด ไม่ต้องขึ้น repo
 photos/_original/
+
+# emulator
+firestore-debug.log
+ui-debug.log
+firebase-debug.log
+.firebase/

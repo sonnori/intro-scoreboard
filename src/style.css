@@ -1793,3 +1793,226 @@ body.track .team__state {
     background: rgba(8, 10, 20, 0.9);
   }
 }
+
+/* ── the front door ────────────────────────────────────── */
+
+/* The three.js arena is the board's backdrop, not this page's. */
+body.on-home #stage,
+body.on-home .vignette {
+  display: none;
+}
+
+body.on-home {
+  background:
+    radial-gradient(1200px 600px at 20% -10%, rgba(18, 227, 227, 0.07), transparent 60%),
+    radial-gradient(1000px 500px at 85% 0%, rgba(255, 46, 136, 0.07), transparent 60%),
+    var(--void);
+  overflow-y: auto;
+}
+
+.home {
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 48px 24px 96px;
+}
+
+.home__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 34px;
+}
+
+.home__title {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(30px, 5vw, 44px);
+  letter-spacing: 0.02em;
+  margin: 0 0 4px;
+}
+
+.home__lede {
+  color: var(--mute);
+  margin: 0;
+  font-size: 15px;
+}
+
+.home__who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+/* Signed in but not on the list: the address is the thing to act on. */
+.home__who--out {
+  color: var(--b);
+}
+
+.home__make {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 14px;
+  margin-bottom: 26px;
+  background: rgba(var(--deck), 0.72);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-card);
+}
+
+.home__make input[type='text'] {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.home__make input[type='text'],
+.home__make select {
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  color: var(--chalk);
+  font: inherit;
+  font-size: 15px;
+  padding: 11px 14px;
+}
+
+.home__make input:focus,
+.home__make select:focus {
+  outline: none;
+  border-color: var(--edge-hi);
+}
+
+/* Signed out, the controls are visibly not for you rather than silently inert. */
+.home__make input:disabled,
+.home__make select:disabled,
+.home__make button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.home__list {
+  display: grid;
+  gap: 12px;
+}
+
+.bcard {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  background: rgba(var(--deck), 0.72);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-card);
+  transition: border-color 0.15s;
+}
+
+.bcard:hover {
+  border-color: var(--edge-hi);
+}
+
+/* The whole card opens the board, so the target is the card, not a word in it. */
+.bcard__open {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bcard__name {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 19px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bcard__meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.bcard__meta i {
+  font-style: normal;
+}
+
+.bcard__meta i:not(:last-child)::after {
+  content: ' ·';
+  opacity: 0.4;
+}
+
+.bcard__del {
+  align-self: center;
+  margin-left: 14px;
+  padding: 7px 12px;
+  font-family: var(--display);
+  font-size: 12px;
+  border-radius: var(--r-chip);
+  background: transparent;
+  border: 1px solid var(--edge);
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.bcard__del:hover {
+  color: var(--b);
+  border-color: var(--b);
+  background: rgba(255, 46, 136, 0.08);
+}
+
+body.home-locked .bcard__del {
+  display: none;
+}
+
+.home__empty {
+  text-align: center;
+  padding: 64px 24px;
+  color: var(--mute);
+  border: 1px dashed var(--edge);
+  border-radius: var(--r-card);
+}
+
+.home__empty strong {
+  display: block;
+  color: var(--chalk);
+  font-family: var(--display);
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+
+.home__say {
+  margin: 18px 0 0;
+  font-size: 14px;
+  min-height: 20px;
+  line-height: 1.6;
+}
+
+.home__say--bad {
+  color: var(--b);
+}
+
+.home__say--ok {
+  color: var(--a);
+}
+
+@media (max-width: 560px) {
+  .home {
+    padding: 28px 16px 64px;
+  }
+
+  .bcard__del {
+    margin-left: 8px;
+  }
+}

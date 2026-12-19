@@ -45,11 +45,29 @@ service cloud.firestore {
     match /people/{personId} {
       allow read: if true;
       allow create, update, delete: if listed();
+
+      match /photos/{key} {
+        allow read: if true;
+        allow create, update, delete: if listed();
+      }
     }
 
     // Starting points for a show — two sides, fifteen points, that sort of
     // thing. A board copies one and then goes its own way.
     match /templates/{templateId} {
+      allow read: if true;
+      allow create, update, delete: if listed();
+
+      match /photos/{key} {
+        allow read: if true;
+        allow create, update, delete: if listed();
+      }
+    }
+
+    // Settings everyone shares, one document per key. Today it holds which of
+    // the photos baked into the build have been retired — a web page cannot
+    // delete a built file, so it keeps a list of the ones to stop offering.
+    match /settings/{key} {
       allow read: if true;
       allow create, update, delete: if listed();
     }

@@ -46,6 +46,11 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(d, 'allowlist', 'crew@example.com'), { name: 'ทีมงาน' });
   await setDoc(doc(d, 'boards', 'b1'), { name: 'เทป 1', mode: 'team' });
   await setDoc(doc(d, 'boards', 'b1', 'photos', 'p1'), { data: 'xxx' });
+  await setDoc(doc(d, 'people', 'c1'), { name: 'ไนซ์' });
+  await setDoc(doc(d, 'people', 'c1', 'photos', 'face'), { data: 'xxx' });
+  await setDoc(doc(d, 'templates', 't1'), { name: 'ชาวบ้าน vs ศิลปิน' });
+  await setDoc(doc(d, 'templates', 't1', 'photos', 'a-0'), { data: 'xxx' });
+  await setDoc(doc(d, 'settings', 'hiddenPhotos'), { value: [] });
 });
 
 const guest = env.unauthenticatedContext().firestore();
@@ -108,6 +113,26 @@ await check(
   'แก้กระดานไม่ได้',
   assertFails(setDoc(doc(unverified, 'boards', 'b1'), { name: 'แฮก' })),
 );
+
+console.log('\nคลังคนกับพรีเซ็ต ซึ่งมีรูปเหมือนกระดาน');
+await check('จอสตูดิโออ่านคลังคนได้', assertSucceeds(getDocs(collection(guest, 'people'))));
+await check('จอสตูดิโออ่านรูปของคนได้', assertSucceeds(getDocs(collection(guest, 'people', 'c1', 'photos'))));
+await check('จอสตูดิโออ่านพรีเซ็ตได้', assertSucceeds(getDocs(collection(guest, 'templates'))));
+await check(
+  'จอสตูดิโออ่านรูปในพรีเซ็ตได้',
+  assertSucceeds(getDocs(collection(guest, 'templates', 't1', 'photos'))),
+);
+await check('ทีมงานเขียนรูปของคนได้', assertSucceeds(setDoc(doc(crew, 'people', 'c1', 'photos', 'face'), { data: 'y' })));
+await check(
+  'ทีมงานไล่ดูรูปในพรีเซ็ตได้ ซึ่งเป็นสิ่งที่ตอนแรกลืมเขียนกฎไว้',
+  assertSucceeds(getDocs(collection(crew, 'templates', 't1', 'photos'))),
+);
+await check('ทีมงานเขียนรูปในพรีเซ็ตได้', assertSucceeds(setDoc(doc(crew, 'templates', 't1', 'photos', 'a-0'), { data: 'y' })));
+await check('ทีมงานแก้การตั้งค่าที่แชร์กันได้', assertSucceeds(setDoc(doc(crew, 'settings', 'hiddenPhotos'), { value: ['นา'] })));
+await check('คนนอกเขียนรูปของคนไม่ได้', assertFails(setDoc(doc(stranger, 'people', 'c1', 'photos', 'face'), { data: 'y' })));
+await check('คนนอกเขียนรูปในพรีเซ็ตไม่ได้', assertFails(setDoc(doc(stranger, 'templates', 't1', 'photos', 'a-0'), { data: 'y' })));
+await check('คนนอกแก้การตั้งค่าที่แชร์กันไม่ได้', assertFails(setDoc(doc(stranger, 'settings', 'hiddenPhotos'), { value: [] })));
+await check('จอสตูดิโอแก้การตั้งค่าที่แชร์กันไม่ได้', assertFails(setDoc(doc(guest, 'settings', 'hiddenPhotos'), { value: [] })));
 
 console.log('\nคอลเลกชันที่ยังไม่มีใครคิดถึง');
 await check('ทีมงานก็เขียนไม่ได้', assertFails(setDoc(doc(crew, 'whatever', 'x'), { a: 1 })));

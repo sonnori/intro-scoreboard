@@ -136,25 +136,7 @@ export async function saveBoard(id, state, name) {
   for (const list of [state.teams.a.players, state.teams.b.players, state.solo.players]) {
     for (const p of list) if (p.photo) want.set(p.id, p.photo);
   }
-
-  const have = new Map();
-  for (const d of (await getDocs(photosRef(id))).docs) have.set(d.id, d.data().data || '');
-
-  const batch = writeBatch(db);
-  let touched = 0;
-  for (const [playerId, data] of want) {
-    if (have.get(playerId) !== data) {
-      batch.set(doc(photosRef(id), playerId), { data });
-      touched++;
-    }
-  }
-  for (const playerId of have.keys()) {
-    if (!want.has(playerId)) {
-      batch.delete(doc(photosRef(id), playerId));
-      touched++;
-    }
-  }
-  if (touched) await batch.commit();
+  await syncPhotos(photosRef(id), want);
 }
 
 /**
@@ -163,11 +145,155 @@ export async function saveBoard(id, state, name) {
  * unreachable and still counted against the free tier.
  */
 export async function deleteBoard(id) {
-  const photos = await getDocs(photosRef(id));
-  if (!photos.empty) {
-    const batch = writeBatch(db);
-    for (const d of photos.docs) batch.delete(d.ref);
-    await batch.commit();
-  }
+  await dropPhotos(photosRef(id));
   await deleteDoc(boardRef(id));
 }
+
+/* ── people, presets and shared settings ───────────────── */
+
+/**
+ * Photos, for any document that has a cast.
+ *
+ * Boards and presets both carry line-ups, and a line-up carries faces. Both
+ * keep them in a `photos` subcollection for the same two reasons: a document
+ * holding eight base64 portraits sits close to Firestore's 1 MB ceiling, and
+ * a list of names should not have to download a single face to render.
+ *
+ * Only what changed is written. A portrait is around 70 KB; rewriting eight of
+ * them because somebody fixed a typo in a name would be slow and would spend
+ * the day's free writes on nothing.
+ */
+async function syncPhotos(photosCollection, want) {
+  const have = new Map();
+  for (const d of (await getDocs(photosCollection)).docs) have.set(d.id, d.data().data || '');
+
+  const batch = writeBatch(db);
+  let touched = 0;
+  for (const [key, data] of want) {
+    if (have.get(key) !== data) {
+      batch.set(doc(photosCollection, key), { data });
+      touched++;
+    }
+  }
+  for (const key of have.keys()) {
+    if (!want.has(key)) {
+      batch.delete(doc(photosCollection, key));
+      touched++;
+    }
+  }
+  if (touched) await batch.commit();
+}
+
+export async function dropPhotos(photosCollection) {
+  const snap = await getDocs(photosCollection);
+  if (snap.empty) return;
+  const batch = writeBatch(db);
+  for (const d of snap.docs) batch.delete(d.ref);
+  await batch.commit();
+}
+
+/* people — the shared cast, reused across boards */
+
+const PEOPLE = 'people';
+
+export async function readPeople() {
+  const snap = await getDocs(collection(db, PEOPLE));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .sort((x, y) => (x.addedAt || 0) - (y.addedAt || 0));
+}
+
+export async function writePerson(person) {
+  const id = person.id || `C${newId()}`;
+  const { photo, ...rest } = person;
+  await setDoc(doc(db, PEOPLE, id), { ...rest, id, addedAt: person.addedAt || Date.now() });
+  if (photo) await setDoc(doc(db, PEOPLE, id, PHOTOS, 'face'), { data: photo });
+  return id;
+}
+
+export async function readPersonPhotos(ids) {
+  const out = new Map();
+  await Promise.all(
+    ids.map(async (id) => {
+      const snap = await getDoc(doc(db, PEOPLE, id, PHOTOS, 'face'));
+      if (snap.exists()) out.set(id, snap.data().data || '');
+    }),
+  );
+  return out;
+}
+
+export async function deletePerson(id) {
+  await dropPhotos(collection(db, PEOPLE, id, PHOTOS));
+  await deleteDoc(doc(db, PEOPLE, id));
+}
+
+/* presets — starting line-ups for a show */
+
+const TEMPLATES = 'templates';
+
+const presetPhotos = (id) => collection(db, TEMPLATES, id, PHOTOS);
+
+/** Players in a preset have no id of their own, so the photo is keyed by slot. */
+const slotKey = (side, i) => `${side}-${i}`;
+
+function presetPhotoMap(preset) {
+  const want = new Map();
+  const walk = (list, side) =>
+    (list || []).forEach((p, i) => {
+      if (p.photo) want.set(slotKey(side, i), p.photo);
+    });
+  walk(preset.teams?.a?.players, 'a');
+  walk(preset.teams?.b?.players, 'b');
+  walk(preset.solo?.players, 's');
+  return want;
+}
+
+const stripPhotos = (list) => (list || []).map(({ photo, ...rest }) => rest);
+
+export async function readPresets() {
+  const snap = await getDocs(collection(db, TEMPLATES));
+  const presets = await Promise.all(
+    snap.docs.map(async (d) => {
+      const data = { id: d.id, ...d.data() };
+      const photos = new Map();
+      for (const f of (await getDocs(presetPhotos(d.id))).docs) photos.set(f.id, f.data().data || '');
+      const dress = (list, side) =>
+        (list || []).map((p, i) => ({ ...p, photo: photos.get(slotKey(side, i)) || '' }));
+      if (data.teams) {
+        data.teams.a.players = dress(data.teams.a?.players, 'a');
+        data.teams.b.players = dress(data.teams.b?.players, 'b');
+      }
+      if (data.solo) data.solo.players = dress(data.solo.players, 's');
+      return data;
+    }),
+  );
+  return presets.sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0));
+}
+
+export async function writePreset(preset) {
+  const id = preset.id || `P${newId()}`;
+  const lean = structuredClone({ ...preset, id, createdAt: preset.createdAt || Date.now() });
+  if (lean.teams) {
+    lean.teams.a.players = stripPhotos(lean.teams.a?.players);
+    lean.teams.b.players = stripPhotos(lean.teams.b?.players);
+  }
+  if (lean.solo) lean.solo.players = stripPhotos(lean.solo.players);
+
+  await setDoc(doc(db, TEMPLATES, id), lean);
+  await syncPhotos(presetPhotos(id), presetPhotoMap(preset));
+  return id;
+}
+
+export async function deletePreset(id) {
+  await dropPhotos(presetPhotos(id));
+  await deleteDoc(doc(db, TEMPLATES, id));
+}
+
+/* settings everyone shares */
+
+export async function readSetting(key, fallback) {
+  const snap = await getDoc(doc(db, 'settings', key));
+  return snap.exists() ? snap.data().value : fallback;
+}
+
+export const writeSetting = (key, value) => setDoc(doc(db, 'settings', key), { value });

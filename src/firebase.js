@@ -9,7 +9,12 @@
  * a false sense of where the security actually lives.
  */
 import { initializeApp } from 'firebase/app';
-import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
+import {
+  connectFirestoreEmulator,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from 'firebase/firestore';
 import { getAuth, connectAuthEmulator } from 'firebase/auth';
 
 export const app = initializeApp({
@@ -21,7 +26,20 @@ export const app = initializeApp({
   appId: '1:1049505773661:web:00fc470864913ddf22f5b4',
 });
 
-export const db = getFirestore(app);
+/**
+ * Keep a copy on the machine.
+ *
+ * A taping is the worst possible moment to discover the studio wifi is having
+ * an afternoon. With persistence on, a board that has been opened once reads
+ * from disk and keeps working through an outage, and writes queue until the
+ * network comes back. The score never depended on the network anyway — it
+ * lives in localStorage — so this covers the rest.
+ *
+ * Multi-tab, because the board and the list of boards are often both open.
+ */
+export const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+});
 export const auth = getAuth(app);
 
 /**
@@ -31,7 +49,13 @@ export const auth = getAuth(app);
  * the real project from a laptop is a normal thing to want, and a dev server
  * that silently talks to a different database than you think is a bad hour.
  */
-if (import.meta.env?.VITE_FIREBASE_EMULATOR === '1') {
+// Vite sets the first in the browser; node sets the second when tests run
+// against the emulator. Same question, two runtimes.
+const useEmulator =
+  import.meta.env?.VITE_FIREBASE_EMULATOR === '1' ||
+  globalThis.process?.env?.FIREBASE_EMULATOR === '1';
+
+if (useEmulator) {
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   console.info('Firebase: ต่อกับ emulator ในเครื่อง ไม่ใช่ของจริง');

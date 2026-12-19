@@ -10,6 +10,30 @@
     <canvas id="stage"></canvas>
     <div class="vignette" aria-hidden="true"></div>
 
+    <section class="home" id="home" hidden>
+      <header class="home__top">
+        <div>
+          <h1 class="home__title">Scoreboard</h1>
+          <p class="home__lede">ตั้งกระดานไว้ที่นี่ แล้วเปิดเล่นจากเครื่องไหนก็ได้</p>
+        </div>
+        <div class="home__who">
+          <span id="homeEmail" hidden></span>
+          <button class="chip" id="homeAuth">เข้าสู่ระบบ</button>
+        </div>
+      </header>
+
+      <div class="home__make">
+        <input type="text" id="homeName" maxlength="40" placeholder="ชื่อกระดาน เช่น เทป 12 — ทายอินโทร" />
+        <select id="homeFrom" aria-label="เริ่มจากพรีเซ็ต">
+          <option value="">เริ่มจากกระดานเปล่า</option>
+        </select>
+        <button class="btn btn--solid" id="homeCreate">สร้างกระดาน</button>
+      </div>
+
+      <div class="home__list" id="homeList"></div>
+      <p class="home__say" id="homeSay"></p>
+    </section>
+
     <main class="board" id="board">
       <header class="rail">
         <div class="rail__left">
@@ -257,20 +281,16 @@
 
     <dialog class="sheet sheet--narrow" id="loginSheet">
       <form method="dialog" class="sheet__form" id="loginForm">
-        <h3>ปลดล็อกเพื่อคุมกระดาน</h3>
+        <h3>เข้าสู่ระบบเพื่อคุมกระดาน</h3>
         <p class="hint">
-          ใส่รหัสเพื่อกดแต้มและแก้ตั้งค่า หรือกดยกเลิกเพื่อดูกระดานอย่างเดียว
-          เครื่องนี้จะจำไว้ให้จนกว่าจะกดล็อก
+          ดูกระดานไม่ต้องเข้าสู่ระบบ แต่ถ้าจะกดแต้มหรือแก้ตั้งค่า
+          ต้องเข้าด้วยบัญชี Google ที่อยู่ในรายชื่อทีมงาน
         </p>
-        <label class="field field--stack">
-          <span>รหัสผ่าน</span>
-          <input type="password" id="loginPassword" required autocomplete="current-password" />
-        </label>
         <p class="hint hint--error" id="loginError" hidden></p>
         <div class="sheet__actions">
           <span class="spacer"></span>
-          <button type="button" class="btn" id="cancelLogin">ยกเลิก</button>
-          <button type="submit" class="btn btn--solid">ปลดล็อก</button>
+          <button type="button" class="btn" id="cancelLogin">ดูอย่างเดียว</button>
+          <button type="submit" class="btn btn--solid">เข้าด้วย Google</button>
         </div>
       </form>
     </dialog>

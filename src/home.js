@@ -1,0 +1,174 @@
+/**
+ * The list of boards — the front door of the app.
+ *
+ * A board here is a SETUP, not a game in progress: a name, a line-up, a set of
+ * rules. Opening one on a laptop starts (or resumes) that laptop's own match.
+ * Which is why this page never shows a score: there is no single score to
+ * show, and inventing one would be a lie about where the numbers live.
+ */
+import { api, login, logout, onAccessChange } from './api.js';
+import { createBoard, deleteBoard, readPresets, watchBoards } from './db.js';
+
+const $ = (id) => document.getElementById(id);
+
+const say = (text, kind = '') => {
+  const box = $('homeSay');
+  box.textContent = text;
+  box.className = `home__say${kind ? ` home__say--${kind}` : ''}`;
+};
+
+/** Rough is fine and reads better than a timestamp nobody converts in their head. */
+function when(ms) {
+  if (!ms) return 'ยังไม่เคยแก้';
+  const mins = Math.round((Date.now() - ms) / 60000);
+  if (mins < 1) return 'เมื่อครู่นี้';
+  if (mins < 60) return `${mins} นาทีที่แล้ว`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs} ชั่วโมงที่แล้ว`;
+  const days = Math.round(hrs / 24);
+  return days === 1 ? 'เมื่อวาน' : `${days} วันที่แล้ว`;
+}
+
+let presets = [];
+
+function card(board) {
+  const el = document.createElement('article');
+  el.className = 'bcard';
+
+  const main = document.createElement('button');
+  main.className = 'bcard__open';
+  // A whole-card button, so the hit target is the card and not a word in it.
+  main.onclick = () => {
+    location.href = `/b/${board.id}`;
+  };
+
+  const name = document.createElement('span');
+  name.className = 'bcard__name';
+  name.textContent = board.name;
+
+  const meta = document.createElement('span');
+  meta.className = 'bcard__meta';
+  const bits = [
+    board.game || 'ยังไม่ได้ตั้งเกม',
+    board.mode === 'solo' ? 'เดี่ยว' : 'ทีม',
+    `${board.players} คน`,
+    when(board.updatedAt),
+  ];
+  for (const bit of bits) {
+    const s = document.createElement('i');
+    s.textContent = bit;
+    meta.appendChild(s);
+  }
+  main.append(name, meta);
+
+  const del = document.createElement('button');
+  del.className = 'bcard__del';
+  del.textContent = 'ลบ';
+  del.title = 'ลบกระดานนี้';
+  del.onclick = async () => {
+    if (!confirm(`ลบ "${board.name}" ทิ้ง?\n\nการตั้งค่าจะหายไปจากทุกเครื่อง คะแนนที่เล่นค้างไว้ในเครื่องนี้ไม่ถูกแตะ`)) return;
+    try {
+      await deleteBoard(board.id);
+      say(`ลบ "${board.name}" แล้ว`, 'ok');
+    } catch (err) {
+      say(hint(err), 'bad');
+    }
+  };
+
+  el.append(main, del);
+  return el;
+}
+
+/** Turn a Firestore refusal into the sentence that tells you what to do. */
+function hint(err) {
+  if (err?.code === 'permission-denied' || /permission/i.test(err?.message || '')) {
+    return api.email
+      ? `${api.email} ยังไม่อยู่ในรายชื่อที่แก้กระดานได้`
+      : 'ต้องเข้าสู่ระบบก่อนถึงจะแก้ได้';
+  }
+  return err?.message || String(err);
+}
+
+function draw(boards) {
+  const list = $('homeList');
+  list.textContent = '';
+  if (!boards.length) {
+    const empty = document.createElement('div');
+    empty.className = 'home__empty';
+    empty.innerHTML =
+      '<strong>ยังไม่มีกระดาน</strong>ตั้งชื่อข้างบนแล้วกดสร้าง กระดานจะขึ้นให้ทุกเครื่องที่เปิดหน้านี้';
+    list.appendChild(empty);
+    return;
+  }
+  for (const b of boards) list.appendChild(card(b));
+}
+
+function applyAccess() {
+  const on = api.authed;
+  $('homeCreate').disabled = !on;
+  $('homeName').disabled = !on;
+  $('homeFrom').disabled = !on;
+  $('homeAuth').textContent = on ? 'ออกจากระบบ' : 'เข้าสู่ระบบ';
+
+  const who = $('homeEmail');
+  who.hidden = !api.email;
+  who.textContent = api.email;
+  who.className = api.authed ? '' : 'home__who--out';
+
+  document.body.classList.toggle('home-locked', !on);
+  if (api.strangerEmail) {
+    say(`${api.strangerEmail} เข้าสู่ระบบแล้ว แต่ยังไม่อยู่ในรายชื่อที่แก้กระดานได้ — ให้คนที่ดูแลโปรเจกต์เพิ่มอีเมลนี้ให้`, 'bad');
+  }
+}
+
+async function create() {
+  const name = $('homeName').value.trim();
+  if (!name) return say('ตั้งชื่อกระดานก่อน', 'bad');
+  const from = presets.find((p) => p.id === $('homeFrom').value);
+  try {
+    const id = await createBoard(name, from || null);
+    say(`สร้าง "${name}" แล้ว กำลังเปิด…`, 'ok');
+    location.href = `/b/${id}`;
+  } catch (err) {
+    say(hint(err), 'bad');
+  }
+}
+
+export async function startHome() {
+  document.body.classList.add('on-home');
+  $('home').hidden = false;
+  $('board').hidden = true;
+
+  applyAccess();
+  onAccessChange(applyAccess);
+
+  $('homeCreate').onclick = create;
+  $('homeName').onkeydown = (e) => e.key === 'Enter' && create();
+  $('homeAuth').onclick = async () => {
+    try {
+      if (api.authed) await logout();
+      else await login();
+      say('');
+    } catch (err) {
+      say(err.message, 'bad');
+    }
+    applyAccess();
+  };
+
+  // Live, so a board somebody creates on another machine appears here without
+  // anyone reloading — the usual case being one person setting up while
+  // another is already in the studio.
+  watchBoards(draw, (err) => say(`โหลดรายการไม่ได้: ${hint(err)}`, 'bad'));
+
+  try {
+    presets = await readPresets();
+    for (const p of presets) {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = `เริ่มจาก: ${p.name}`;
+      $('homeFrom').appendChild(opt);
+    }
+  } catch {
+    /* presets are a convenience; the page works without them */
+  }
+}

@@ -14,7 +14,8 @@
     "start": "vite build && node server/index.mjs",
     "preview": "vite preview",
     "photos": "node scripts/fit-photos.mjs",
-    "test": "node test/router.test.mjs && node test/migrate.test.mjs && node test/boards.test.mjs && node test/play.test.mjs"
+    "test": "node test/router.test.mjs && node test/migrate.test.mjs && node test/boards.test.mjs && node test/play.test.mjs",
+    "dev:api": "node scripts/dev-api.mjs"
   },
   "dependencies": {
     "@fontsource-variable/anuphan": "^5.3.0",

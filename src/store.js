@@ -57,11 +57,32 @@ export const CODES = {
   solo: ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyU', 'KeyI', 'KeyO'],
 };
 
+/**
+ * What game this board is keeping score for.
+ *
+ * The scoring engine has never known one game from another — it counts points
+ * and applies whatever rules it is handed. Across the whole app the only thing
+ * that actually changed between games was what a point is CALLED, so that is
+ * all this holds. Resist widening it until a second game exists and shows what
+ * it really needs; guessing now would mean designing a seam from one example.
+ */
+export function defaultGame() {
+  return { name: '', unit: 'แต้ม' };
+}
+
+/**
+ * What every match was before games had names — because there was only one.
+ * A stored match with no game is an intro match by definition, so it is given
+ * that profile and nothing on screen moves when this version loads it.
+ */
+const FIRST_GAME = { name: 'ทายอินโทร', unit: 'ข้อ' };
+
 export function defaults() {
   return {
     matchNo: 1,
     sound: true,
     mode: 'team', // 'team' | 'solo'
+    game: defaultGame(),
     // track: count points with no finish line — no winner, no match point
     rules: { target: 15, deuce: true, cap: 0, track: false },
     teams: {
@@ -80,6 +101,7 @@ export function hydrate(saved) {
     ...base,
     ...saved,
     mode: saved.mode === 'solo' ? 'solo' : 'team',
+    game: saved.game ? { ...base.game, ...saved.game } : { ...FIRST_GAME },
     rules: { ...base.rules, ...saved.rules },
     teams: {
       a: { ...base.teams.a, ...saved.teams?.a },

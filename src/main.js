@@ -6,6 +6,7 @@ import {
   KEYS,
   CODES,
   defaults,
+  defaultGame,
   hydrate,
   reset,
   evaluate,
@@ -371,14 +372,15 @@ function renderRulesPlate(s) {
   const deuceEl = $('deuceLabel');
 
   // With no finish line there is nothing to count towards — so the plate
-  // counts what has happened instead. One point is one question somebody
-  // answered, so the running total IS how many questions have been played,
-  // which is the thing the floor keeps asking about between takes.
+  // counts what has happened instead. One point is one thing somebody won, so
+  // the running total IS how many have been played, which is the thing the
+  // floor keeps asking about between takes. The unit comes from the game:
+  // intro counts ข้อ, another game might count ลูก or รอบ.
   if (s.track) {
     target.hidden = false;
     deuceEl.hidden = false;
     target.textContent = s.played;
-    word.textContent = 'ข้อแล้ว';
+    word.textContent = `${state.game.unit}แล้ว`;
     deuceEl.textContent = 'นับคะแนนอย่างเดียว';
     deuceEl.classList.remove('live');
     return;
@@ -905,6 +907,18 @@ $('settingsBtn').addEventListener('click', () => requireControl() && openDrawer(
 $('closeDrawer').addEventListener('click', () => openDrawer(false));
 $('scrim').addEventListener('click', () => openDrawer(false));
 
+// The unit shows up on camera, so an empty box must still read as something.
+// Falling back to the neutral word beats falling back to one game's vocabulary.
+$('inputGameName').addEventListener('input', (e) => {
+  state.game.name = e.target.value;
+  render();
+});
+
+$('inputGameUnit').addEventListener('input', (e) => {
+  state.game.unit = e.target.value.trim() || defaultGame().unit;
+  render();
+});
+
 for (const team of ['a', 'b']) {
   const up = team === 'a' ? 'A' : 'B';
   const input = $(`inputName${up}`);
@@ -1027,6 +1041,8 @@ function syncDrawer() {
       ? 'ทุกคนแข่งกันเอง คนแรกที่ถึงแต้มชนะเป็นผู้ชนะ'
       : 'สองทีม คะแนนทีมคือผลรวมของทุกคนในทีม';
 
+  $('inputGameName').value = state.game.name;
+  $('inputGameUnit').value = state.game.unit;
   $('inputNameA').value = state.teams.a.name;
   $('inputNameB').value = state.teams.b.name;
   $('inputTarget').value = state.rules.target;

@@ -236,23 +236,17 @@ input {
 }
 
 /* view-only: nothing that changes the match is reachable */
+/*
+ * Signed out, the SETUP controls go away — editing a player, adding one,
+ * opening the drawer. Scoring stays: the plus, the minus, the keyboard hint
+ * and undo all move numbers that never leave this browser, so there is
+ * nothing to protect and a studio laptop should never need an account to run
+ * a match. The card keeps its hover state for the same reason.
+ */
 body.locked .player__edit,
-body.locked .player__minus,
-body.locked .player__key,
 body.locked .addPlayer,
-body.locked #undoBtn,
 body.locked #settingsBtn {
   display: none;
-}
-
-body.locked .player {
-  cursor: default;
-}
-
-body.locked .player:hover {
-  transform: none;
-  border-color: var(--edge);
-  box-shadow: none;
 }
 
 .chip {

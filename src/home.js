@@ -139,7 +139,11 @@ export async function startHome() {
   $('home').hidden = false;
   $('board').hidden = true;
 
+  // A caller may have put a reason on screen already — "ไม่พบกระดานนี้", say.
+  // Keep it rather than wipe it on the way in.
+  const existing = $('homeSay').textContent;
   applyAccess();
+  if (existing && !$('homeSay').textContent) say(existing, 'bad');
   onAccessChange(applyAccess);
 
   $('homeCreate').onclick = create;

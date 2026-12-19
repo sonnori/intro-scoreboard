@@ -35,6 +35,8 @@ export const api = {
   email: '',
   /** Signed in, but not on the crew list. The fix is to add this address. */
   strangerEmail: '',
+  /** The URL names a board that does not exist. */
+  missing: false,
 };
 
 const localGet = (key, fallback) => {
@@ -110,6 +112,10 @@ export async function bootstrap(defaults) {
     console.warn('อ่านกระดานจาก Firestore ไม่ได้ ใช้สำเนาในเครื่องแทน', err);
   }
 
+  // Told to open a board that is not there. Opening a blank one instead would
+  // look like a board whose line-up somebody forgot to fill in, and the
+  // operator would waste the minutes before a take wondering where it went.
+  api.missing = Boolean(id) && !board && !api.degraded;
   if (board) localSet(MIRROR(id), board);
 
   const match = applyPlay(board || defaults(), loadPlay(id));

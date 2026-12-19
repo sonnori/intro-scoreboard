@@ -34,8 +34,18 @@ let lastWinKey = null;
 
 const arena = createArena($('stage'));
 
-/** Every mutating path funnels through here, so a viewer can never change the score. */
-function requireControl() {
+/**
+ * Changing the SETUP funnels through here. Scoring does not, and that is the
+ * point: a score lives in this browser and travels nowhere, so whoever is at
+ * the laptop runs the match — no account, no session to expire halfway
+ * through a take. A passer-by who opens the link and taps is only moving
+ * numbers on their own screen.
+ *
+ * The setup is the opposite. It is what every other machine will read, so it
+ * takes a signed-in address on the crew list. The rules enforce that at the
+ * database too; this is only so the buttons do not lie about it.
+ */
+function requireSetup() {
   if (net.api.authed) return true;
   openLogin();
   return false;
@@ -72,7 +82,6 @@ function joinRoster(key, player) {
 }
 
 function award(team, id, delta, originEl) {
-  if (!requireControl()) return;
   const status = evaluate(state);
   if (status.winner && delta > 0 && status.key !== dismissedWinKey) return; // match is over
   const player = playerById(team, id);
@@ -93,7 +102,6 @@ function award(team, id, delta, originEl) {
 }
 
 function undo() {
-  if (!requireControl()) return;
   const last = history.pop();
   if (!last) return;
   const player = playerById(last.team, last.id);
@@ -243,7 +251,11 @@ function render() {
   renderWinner(s);
 
   // Writing back a change that came from another screen would ping-pong forever.
-  if (!booting && !applyingRemote && net.api.authed) {
+  //
+  // Not gated on being signed in: the score has to be written whoever is at
+  // the keyboard, because it is written to this machine and nowhere else.
+  // api.js decides what, if anything, goes on to Firestore.
+  if (!booting && !applyingRemote) {
     const shape = shapeSignature();
     const scoresOnly = shape === lastShape;
     lastShape = shape;
@@ -540,7 +552,7 @@ function startSort(e) {
   if (e.pointerType !== 'mouse' && !e.target.closest('[data-grip]')) return;
   const host = card.parentElement;
   if (cardsIn(host).length < 2) return; // nothing to trade places with
-  if (!requireControl()) return;
+  if (!requireSetup()) return;
 
   const box = card.getBoundingClientRect();
   sorting.card = card;
@@ -620,7 +632,7 @@ function cancelSort() {
 
 /** Move one player a single place, for anyone working without a pointer. */
 function nudgeOrder(key, id, step) {
-  if (!requireControl()) return;
+  if (!requireSetup()) return;
   const list = rosterOf(state, key);
   const from = list.findIndex((p) => p.id === id);
   const to = from + step;
@@ -657,7 +669,7 @@ const sheet = $('playerSheet');
 let editing = { team: 'a', id: null };
 
 function openPlayerSheet(team, id) {
-  if (!requireControl()) return;
+  if (!requireSetup()) return;
   const existing = id ? playerById(team, id) : null;
   editing = { team, id };
   if (existing) {
@@ -904,7 +916,7 @@ function openDrawer(open) {
   if (open) $('inputNameA').focus();
 }
 
-$('settingsBtn').addEventListener('click', () => requireControl() && openDrawer(true));
+$('settingsBtn').addEventListener('click', () => requireSetup() && openDrawer(true));
 $('closeDrawer').addEventListener('click', () => openDrawer(false));
 $('scrim').addEventListener('click', () => openDrawer(false));
 
@@ -1066,7 +1078,6 @@ function syncDrawer() {
 /* ── match lifecycle ───────────────────────────────────── */
 
 function newMatch() {
-  if (!requireControl()) return;
   for (const key of ['a', 'b', 'solo']) rosterOf(state, key).forEach((p) => (p.points = 0));
   state.matchNo += 1;
   history.length = 0;
@@ -1088,7 +1099,9 @@ $('undoBtn').addEventListener('click', undo);
 $('soundBtn').addEventListener('click', () => {
   state.sound = !state.sound;
   $('soundBtn').setAttribute('aria-pressed', String(state.sound));
-  if (net.api.authed) net.saveMatch(state);
+  // Whether this machine plays a sting is this machine's business, so it is
+  // remembered whether or not anybody is signed in.
+  net.saveMatch(state, scoreMap());
 });
 
 $('cleanBtn').addEventListener('click', toggleClean);
@@ -1307,7 +1320,7 @@ function snapshotTeam(team) {
 const snapshotSolo = () => state.solo.players.map((p) => ({ name: p.name, photo: p.photo, color: p.color }));
 
 $('savePresetBtn').addEventListener('click', async () => {
-  if (!requireControl()) return;
+  if (!requireSetup()) return;
   const field = $('presetName');
   const name = field.value.trim();
   if (!name) {
@@ -1333,7 +1346,7 @@ $('savePresetBtn').addEventListener('click', async () => {
 });
 
 function loadPreset(preset) {
-  if (!requireControl()) return;
+  if (!requireSetup()) return;
   if (!confirm(`โหลดชุด "${preset.name}"? คะแนนปัจจุบันจะถูกล้าง`)) return;
   const build = (side) => {
     const src = preset.teams?.[side] || {};
@@ -1438,6 +1451,17 @@ function applyAccess() {
   }
 
   const data = await net.bootstrap(defaults);
+
+  if (net.api.missing) {
+    document.body.classList.add('on-home');
+    $('board').hidden = true;
+    $('home').hidden = false;
+    $('homeSay').textContent = 'ไม่พบกระดานนี้ อาจถูกลบไปแล้ว หรือลิงก์พิมพ์ผิด';
+    $('homeSay').className = 'home__say home__say--bad';
+    await startHome();
+    return;
+  }
+
   state = hydrate(data.match);
   presets = data.presets || [];
   cast = data.cast || [];
@@ -1490,7 +1514,4 @@ function applyAccess() {
   renderPresets();
   render();
   booting = false;
-
-  // Ask on arrival rather than waiting for the first tap to be refused.
-  if (!net.api.authed) openLogin();
 })();

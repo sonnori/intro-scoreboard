@@ -1,0 +1,74 @@
+rules_version = '2';
+
+// Who may read and change a board.
+//
+// The studio screen shows a board with nobody signed in, and that is on
+// purpose: a display that can be locked out is a display that will be locked
+// out, at the worst possible moment. So reading is open to anyone with the
+// link — the same position the board has been in all along.
+//
+// Changing anything needs a signed-in Google account whose address is listed
+// in `allowlist`. Firebase says "this really is that person"; the allowlist
+// decides whether that person works here. The crew sign in with personal Gmail
+// as well as company mail, so checking the domain is not enough.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function listed() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/allowlist/$(request.auth.token.email));
+    }
+
+    // A board: its name, line-up, rules and game. Not its score — the score
+    // lives in the browser of the laptop plugged into the studio screen and
+    // never comes here.
+    match /boards/{boardId} {
+      allow read: if true;
+      allow create, update, delete: if listed();
+
+      // Portraits, one document per player. They sit here rather than inside
+      // the board so the home page can list twenty boards without pulling
+      // down a single face, and so a board with a full line-up stays well
+      // clear of Firestore's 1 MB document ceiling.
+      //
+      // Rules do not cascade into subcollections — without this block the
+      // catch-all at the bottom would deny every photo.
+      match /photos/{playerId} {
+        allow read: if true;
+        allow create, update, delete: if listed();
+      }
+    }
+
+    // People and their photos, shared by every board. One document per person
+    // so a board only ever reads the faces it is about to put on screen.
+    match /people/{personId} {
+      allow read: if true;
+      allow create, update, delete: if listed();
+    }
+
+    // Starting points for a show — two sides, fifteen points, that sort of
+    // thing. A board copies one and then goes its own way.
+    match /templates/{templateId} {
+      allow read: if true;
+      allow create, update, delete: if listed();
+    }
+
+    // The allowlist itself is never writable from the app, at any level. It is
+    // edited in the Firebase console, by somebody who already has the keys to
+    // the project. An app that can grant itself access is an app one bug away
+    // from granting everyone access.
+    //
+    // Readable only to those already on it, so the crew list is not public.
+    match /allowlist/{email} {
+      allow read: if listed();
+      allow write: if false;
+    }
+
+    // Anything not named above is closed. A collection somebody adds later
+    // starts locked rather than starting open.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

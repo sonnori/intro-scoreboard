@@ -84,7 +84,9 @@ export function blank() {
 
 let memory = null;
 
-async function redis(command) {
+// Exported so the multi-board layer in _db.mjs can reuse the same connection
+// discovery and the same error handling instead of growing a second copy.
+export async function redis(command) {
   const res = await fetch(URL_, {
     method: 'POST',
     headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' },

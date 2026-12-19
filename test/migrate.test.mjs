@@ -34,8 +34,8 @@ process.env.UPSTASH_REDIS_REST_URL = mock.url;
 process.env.UPSTASH_REDIS_REST_TOKEN = 'mock-token';
 process.env.SCOREBOARD_PASSWORD = PW;
 
-const { default: migrate } = await import(`../api/migrate.mjs`);
-const db = await import(`../api/_db.mjs`);
+const { default: migrate } = await import('../api/_routes/migrate.mjs');
+const db = await import('../api/_db.mjs');
 const cookie = `sb_control=${createHmac('sha256', `scoreboard:${PW}`).update('control').digest('hex')}`;
 
 console.log('\n1. ต้องกันคนที่ยังไม่ปลดล็อก');

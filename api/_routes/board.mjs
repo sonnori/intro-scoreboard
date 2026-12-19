@@ -4,9 +4,9 @@
  * Reading is open so a studio screen can show a board without signing in.
  * Saving needs the control cookie.
  */
-import { json, body } from './_store.mjs';
-import { readBoard, writeBoard } from './_db.mjs';
-import { authed } from './_auth.mjs';
+import { json, body } from '../_store.mjs';
+import { readBoard, writeBoard } from '../_db.mjs';
+import { authed } from '../_auth.mjs';
 
 const idOf = (req) => new URL(req.url, 'http://x').searchParams.get('id');
 

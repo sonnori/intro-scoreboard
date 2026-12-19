@@ -15,7 +15,7 @@
  * GET  reports what would happen. POST does it. Both need the control cookie.
  */
 
-import { read, json } from './_store.mjs';
+import { read, json } from '../_store.mjs';
 import {
   listBoards,
   writeBoard,
@@ -25,8 +25,8 @@ import {
   writeTemplates,
   blankBoard,
   newId,
-} from './_db.mjs';
-import { authed } from './_auth.mjs';
+} from '../_db.mjs';
+import { authed } from '../_auth.mjs';
 
 /**
  * The match that was being played, as a board in its own right.

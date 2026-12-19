@@ -1,4 +1,4 @@
-import { readVersion, json } from './_store.mjs';
+import { readVersion, json } from '../_store.mjs';
 
 /**
  * Tiny endpoint the board polls; the full state is only fetched when this moves.

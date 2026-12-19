@@ -1,5 +1,5 @@
-import { read, write, json, body } from './_store.mjs';
-import { authed } from './_auth.mjs';
+import { read, write, json, body } from '../_store.mjs';
+import { authed } from '../_auth.mjs';
 
 /**
  * Scores change on every tap; rosters and photos almost never. Taking just the

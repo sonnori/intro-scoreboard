@@ -1,5 +1,5 @@
-import { read, write, json, body, newId } from './_store.mjs';
-import { authed } from './_auth.mjs';
+import { read, write, json, body, newId } from '../_store.mjs';
+import { authed } from '../_auth.mjs';
 
 /**
  * The player database. One endpoint for the whole thing so a caller never has

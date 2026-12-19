@@ -9,8 +9,8 @@
  *
  * Two counters, one round trip, a few bytes back.
  */
-import { json } from './_store.mjs';
-import { readVersions } from './_db.mjs';
+import { json } from '../_store.mjs';
+import { readVersions } from '../_db.mjs';
 
 export default async function handler(req, res) {
   const id = new URL(req.url, 'http://x').searchParams.get('board');

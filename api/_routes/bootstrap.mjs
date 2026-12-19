@@ -1,5 +1,5 @@
-import { read, json, hasStore } from './_store.mjs';
-import { authed } from './_auth.mjs';
+import { read, json, hasStore } from '../_store.mjs';
+import { authed } from '../_auth.mjs';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return json(res, 405, { error: 'method ไม่รองรับ' });

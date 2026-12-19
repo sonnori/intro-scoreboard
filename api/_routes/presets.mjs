@@ -1,5 +1,5 @@
-import { read, write, json, body, newId } from './_store.mjs';
-import { authed } from './_auth.mjs';
+import { read, write, json, body, newId } from '../_store.mjs';
+import { authed } from '../_auth.mjs';
 
 /**
  * Build a stored preset from whatever the client sent.

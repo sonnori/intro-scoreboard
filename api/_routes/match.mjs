@@ -1,5 +1,5 @@
-import { read, write, json, body } from './_store.mjs';
-import { authed } from './_auth.mjs';
+import { read, write, json, body } from '../_store.mjs';
+import { authed } from '../_auth.mjs';
 
 export default async function handler(req, res) {
   if (req.method !== 'PUT') return json(res, 405, { error: 'method ไม่รองรับ' });

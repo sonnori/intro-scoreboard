@@ -1,5 +1,5 @@
-import { json, read, write, hasStore, storeVia, inspect } from './_store.mjs';
-import { authed } from './_auth.mjs';
+import { json, read, write, hasStore, storeVia, inspect } from '../_store.mjs';
+import { authed } from '../_auth.mjs';
 
 /**
  * Answers "is the data store actually wired up?" without anyone having to

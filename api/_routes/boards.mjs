@@ -6,9 +6,9 @@
  * that will be locked out, at the worst possible moment. Changing anything
  * needs the control cookie, same as everywhere else.
  */
-import { json, body } from './_store.mjs';
-import { listBoards, createBoard, deleteBoard, readTemplates } from './_db.mjs';
-import { authed } from './_auth.mjs';
+import { json, body } from '../_store.mjs';
+import { listBoards, createBoard, deleteBoard, readTemplates } from '../_db.mjs';
+import { authed } from '../_auth.mjs';
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {

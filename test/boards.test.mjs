@@ -9,10 +9,10 @@ process.env.UPSTASH_REDIS_REST_URL = mock.url;
 process.env.UPSTASH_REDIS_REST_TOKEN = 'mock-token';
 process.env.SCOREBOARD_PASSWORD = PW;
 
-const { default: boards } = await import(`../api/boards.mjs`);
-const { default: board } = await import(`../api/board.mjs`);
-const { default: poll } = await import(`../api/poll.mjs`);
-const db = await import(`../api/_db.mjs`);
+const { default: boards } = await import('../api/_routes/boards.mjs');
+const { default: board } = await import('../api/_routes/board.mjs');
+const { default: poll } = await import('../api/_routes/poll.mjs');
+const db = await import('../api/_db.mjs');
 
 const cookie = `sb_control=${createHmac('sha256', `scoreboard:${PW}`).update('control').digest('hex')}`;
 

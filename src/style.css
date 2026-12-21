@@ -1879,12 +1879,17 @@ body.on-home {
   border-color: var(--edge-hi);
 }
 
-/* Signed out, the controls are visibly not for you rather than silently inert. */
-.home__make input:disabled,
-.home__make select:disabled,
-.home__make button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+/* Signed out, say what will happen instead of deadening the controls. */
+.home__note {
+  display: none;
+  flex: 1 1 100%;
+  margin: 2px 2px 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+body.home-locked .home__note {
+  display: block;
 }
 
 .home__list {

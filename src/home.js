@@ -105,9 +105,10 @@ function draw(boards) {
 
 function applyAccess() {
   const on = api.authed;
-  $('homeCreate').disabled = !on;
-  $('homeName').disabled = !on;
-  $('homeFrom').disabled = !on;
+  // Nothing here is disabled while signed out. Typing a name and picking a
+  // preset touch no database, and a dead text box next to a placeholder that
+  // invites typing reads as a broken page, not as a locked one. The sign-in
+  // happens at the moment it is actually needed — on create.
   $('homeAuth').textContent = on ? 'ออกจากระบบ' : 'เข้าสู่ระบบ';
 
   const who = $('homeEmail');
@@ -126,6 +127,13 @@ async function create() {
   if (!name) return say('ตั้งชื่อกระดานก่อน', 'bad');
   const from = presets.find((p) => p.id === $('homeFrom').value);
   try {
+    // Sign in only now, with the name already typed, so the trip through
+    // Google costs nothing: we come straight back and create the board.
+    if (!api.authed) {
+      say('ขอเข้าสู่ระบบก่อนนะ…');
+      await login();
+      applyAccess();
+    }
     const id = await createBoard(name, from || null);
     say(`สร้าง "${name}" แล้ว กำลังเปิด…`, 'ok');
     location.href = `/b/${id}`;

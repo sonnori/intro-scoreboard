@@ -155,7 +155,12 @@ export async function startHome() {
   onAccessChange(applyAccess);
 
   $('homeCreate').onclick = create;
-  $('homeName').onkeydown = (e) => e.key === 'Enter' && create();
+  // Not `onkeydown = (e) => e.key === 'Enter' && create()`: on a DOM0 handler,
+  // returning false means preventDefault, and that expression returns false for
+  // every key that is not Enter — which silently swallowed all typing here.
+  $('homeName').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') create();
+  });
   $('homeAuth').onclick = async () => {
     try {
       if (api.authed) await logout();

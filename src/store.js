@@ -1,4 +1,5 @@
 /** Match shape and rules. No DOM, no storage — persistence lives in api.js. */
+import { DEFAULT_THEME, themeById } from './themes.js';
 
 export const SWATCHES = [
   '#12E3E3',
@@ -82,6 +83,8 @@ export function defaults() {
     matchNo: 1,
     sound: true,
     mode: 'team', // 'team' | 'solo'
+    // The look belongs to the show, not to the laptop: it travels with the board.
+    theme: DEFAULT_THEME,
     game: defaultGame(),
     // track: count points with no finish line — no winner, no match point
     rules: { target: 15, deuce: true, cap: 0, track: false },
@@ -101,6 +104,7 @@ export function hydrate(saved) {
     ...base,
     ...saved,
     mode: saved.mode === 'solo' ? 'solo' : 'team',
+    theme: themeById(saved.theme).id,
     game: saved.game ? { ...base.game, ...saved.game } : { ...FIRST_GAME },
     rules: { ...base.rules, ...saved.rules },
     teams: {

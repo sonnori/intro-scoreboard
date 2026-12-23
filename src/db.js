@@ -52,6 +52,7 @@ function forStorage(state, name) {
   return {
     name,
     mode: state.mode === 'solo' ? 'solo' : 'team',
+    theme: state.theme,
     game: { ...state.game },
     rules: { ...state.rules },
     teams: {
@@ -115,11 +116,13 @@ export async function readBoard(id) {
   return state;
 }
 
-export async function createBoard(name, seed) {
+export async function createBoard(name, seed, theme) {
   const id = newId();
   // structuredClone so a board started from a template is a copy, not a link:
   // editing one must never reach back into the other.
   const state = hydrate(seed ? structuredClone(seed) : defaults());
+  // An explicit pick beats whatever look the preset was saved wearing.
+  if (theme) state.theme = theme;
   await setDoc(boardRef(id), forStorage(state, name));
   return id;
 }

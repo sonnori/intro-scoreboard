@@ -34,6 +34,11 @@ const floorFrag = /* glsl */ `
   uniform vec3  uSeamColor;
   uniform float uAlert;      // 0..1 — a team is one point from the match
   uniform float uAlertSide;  // -1 = A's half, +1 = B's half
+  uniform float uGridFine;   // theme: how much of the fine lattice to draw
+  uniform float uGridMajor;  // theme: the heavy lines
+  uniform float uPool;       // theme: how much light pools on the floor
+  uniform float uWarm;       // theme: 0 cold neon … 1 warm stage light
+  uniform float uSeamGain;   // theme: how hard the filament burns
   uniform vec4  uRipples[${MAX_RIPPLES}];  // x, z, birth, side
   varying vec2 vXZ;
 
@@ -49,8 +54,8 @@ const floorFrag = /* glsl */ `
     float depth = exp(-dist * 0.062) * smoothstep(34.0, 12.0, p.y);  // no hard horizon
     float edge  = smoothstep(38.0, 8.0, abs(p.x));
 
-    float fine  = gridMask(p, 0.5, 1.3) * 0.16;
-    float major = gridMask(p, 0.125, 1.5) * 0.42;
+    float fine  = gridMask(p, 0.5, 1.3) * 0.16 * uGridFine;
+    float major = gridMask(p, 0.125, 1.5) * 0.42 * uGridMajor;
     float grid  = max(fine, major);
 
     // territory: everything left of the seam belongs to A
@@ -58,8 +63,8 @@ const floorFrag = /* glsl */ `
     vec3 tint  = mix(uColorB * uEnergyB, uColorA * uEnergyA, side);
 
     // light pools rather than a flat wash, so the floor has a centre of gravity
-    float pool = exp(-abs(p.x - uSeam) * 0.045) * 0.30
-               + exp(-length(p - vec2(uSeam, -4.0)) * 0.07) * 0.22;
+    float pool = (exp(-abs(p.x - uSeam) * 0.045) * 0.30
+               + exp(-length(p - vec2(uSeam, -4.0)) * 0.07) * 0.22) * uPool;
 
     // the line of scrimmage: a hot filament where the two territories meet
     float d     = p.x - uSeam;
@@ -86,9 +91,10 @@ const floorFrag = /* glsl */ `
     float alert = uAlert * own * (beat * 0.5 + roll * 0.5);
 
     vec3 col = tint * (grid * (0.85 + alert * 1.5) + pool * (0.42 + alert * 0.5));
-    col += uSeamColor * (hot * (0.95 + uAlert * 0.7) * pulse + bleed);
+    col += uSeamColor * (hot * (0.95 + uAlert * 0.7) * pulse + bleed) * uSeamGain;
     col += mix(uColorB, uColorA, side) * ripple * 1.1;
     col *= depth * edge * 0.9;
+    col = mix(col, col * vec3(1.18, 0.94, 0.74), uWarm);  // tungsten rather than LED
 
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
@@ -121,11 +127,12 @@ const dustVert = /* glsl */ `
 
 const dustFrag = /* glsl */ `
   precision highp float;
+  uniform float uAmp;   // theme: how thick the haze hangs
   varying vec3 vColor;
   varying float vFade;
   void main() {
     float d = length(gl_PointCoord - 0.5);
-    float a = smoothstep(0.5, 0.0, d) * vFade * 0.22;
+    float a = smoothstep(0.5, 0.0, d) * vFade * 0.22 * uAmp;
     if (a < 0.01) discard;
     gl_FragColor = vec4(vColor, a);
     #include <colorspace_fragment>
@@ -197,11 +204,27 @@ export function createArena(canvas) {
       uSeamColor: { value: new THREE.Color('#ffffff') },
       uAlert: { value: 0 },
       uAlertSide: { value: -1 },
+      uGridFine: { value: 1 },
+      uGridMajor: { value: 1 },
+      uPool: { value: 1 },
+      uWarm: { value: 0 },
+      uSeamGain: { value: 1 },
       uRipples: { value: ripples },
     },
     fog: false,
+    // Added to the background rather than painted over it. Where the floor
+    // fades out it reaches zero, which now means "the sky colour" instead of
+    // "black" — without this the far edge of the light shows as a step
+    // against a clear colour that is never quite black.
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
   });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 70, 1, 1), floorMat);
+  // Far larger than the fade needs: the depth falloff is done by p.y = 34, so
+  // the plane's own edge stays well outside the frame however a theme moves
+  // the camera. One extra quad costs nothing; a visible horizon line costs the
+  // illusion that the stage goes on.
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(190, 170, 1, 1), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.02;
   scene.add(floor);
@@ -227,6 +250,7 @@ export function createArena(canvas) {
       uSeam: { value: 0 },
       uColorA: { value: colorA },
       uColorB: { value: colorB },
+      uAmp: { value: 1 },
     },
     transparent: true,
     depthWrite: false,
@@ -271,14 +295,18 @@ export function createArena(canvas) {
   let burstAge = 99;
   let running = true;
   let paused = false;
+  let shown = true;
   let rippleSlot = 0;
+  let fovBase = 46;
+  /** A theme may nail the seam to one colour instead of letting it follow the lead. */
+  let seamFixed = null;
 
   function resize() {
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
     camera.aspect = w / h;
     // keep the whole stage in frame on narrow screens
-    camera.fov = w / h < 1 ? 62 : 46;
+    camera.fov = fovBase * (w / h < 1 ? 1.35 : 1);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
     composer.setSize(w, h);
@@ -291,7 +319,7 @@ export function createArena(canvas) {
   let t = 0;
 
   function frame() {
-    if (!running || paused) return;
+    if (!running || paused || !shown) return;
     requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05);
     t += reduced ? dt * 0.15 : dt;
@@ -309,10 +337,14 @@ export function createArena(canvas) {
 
     // the line of scrimmage wears the leading team's colour
     const lead = THREE.MathUtils.clamp(seamNow * 2.4, -1, 1);
-    floorMat.uniforms.uSeamColor.value
-      .copy(colorB)
-      .lerp(colorA, (lead + 1) / 2)
-      .multiplyScalar(0.55 + Math.abs(lead) * 0.5);
+    if (seamFixed) {
+      floorMat.uniforms.uSeamColor.value.copy(seamFixed).multiplyScalar(0.62 + Math.abs(lead) * 0.42);
+    } else {
+      floorMat.uniforms.uSeamColor.value
+        .copy(colorB)
+        .lerp(colorA, (lead + 1) / 2)
+        .multiplyScalar(0.55 + Math.abs(lead) * 0.5);
+    }
 
     if (burstAge < 3.6) {
       burstAge += dt;
@@ -349,6 +381,43 @@ export function createArena(canvas) {
   document.addEventListener('visibilitychange', onVisibility);
 
   return {
+    /**
+     * Wear a theme. Everything the look owns lives in one object so a new
+     * theme never has to reach in here — see themes.js.
+     */
+    setStage(stage) {
+      const next = stage.visible !== false;
+      canvas.style.display = next ? '' : 'none';
+      if (next !== shown) {
+        shown = next;
+        if (shown) {
+          clock.getDelta(); // do not let the paused seconds arrive all at once
+          requestAnimationFrame(frame);
+        }
+      }
+      if (!shown) return;
+
+      renderer.setClearColor(new THREE.Color(stage.clear), 1);
+      scene.fog.color.set(stage.fog);
+      scene.fog.density = stage.fogDensity;
+
+      floorMat.uniforms.uGridFine.value = stage.gridFine;
+      floorMat.uniforms.uGridMajor.value = stage.gridMajor;
+      floorMat.uniforms.uPool.value = stage.pool;
+      floorMat.uniforms.uWarm.value = stage.warm;
+      floorMat.uniforms.uSeamGain.value = stage.seamGain;
+      dustMat.uniforms.uAmp.value = stage.dust;
+
+      bloom.strength = stage.bloom.strength;
+      bloom.radius = stage.bloom.radius;
+      bloom.threshold = stage.bloom.threshold;
+
+      seamFixed = stage.seam === 'team' ? null : new THREE.Color(stage.seam);
+
+      fovBase = stage.camera.fov;
+      camHome.set(0, stage.camera.y, stage.camera.z);
+      resize();
+    },
     setColors(a, b) {
       colorA.set(a);
       colorB.set(b);

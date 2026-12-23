@@ -10,17 +10,30 @@
 @import '@fontsource-variable/anuphan/index.css';
 
 /* ── tokens ───────────────────────────────────────────────
-   void   stage black          deck   glass panel
-   edge   hairline             chalk  primary text
-   mute   secondary text       team colours come from state
+   Every value here is a fallback only. themes.js writes the
+   real ones onto <html> as inline custom properties, which
+   out-specify this block, so a show's whole look lives in
+   one object in that file and no rule below names a colour.
+
+   void   page black           deck   panel fill, as "r, g, b"
+   edge   hairline             hair   quieter hairline
+   chalk  primary text         mute   secondary text
+   accent the one bright UI colour — gold, cyan, white
+   plate  the surface a score sits on
+   a / b  team colours, overwritten from the match itself
    ───────────────────────────────────────────────────────── */
 :root {
-  --void: #07080f;
-  --deck: 14, 17, 32;
-  --edge: rgba(255, 255, 255, 0.08);
-  --edge-hi: rgba(255, 255, 255, 0.16);
-  --chalk: #eaeffa;
-  --mute: #7f8bab;
+  --void: #05060d;
+  --deck: 13, 16, 30;
+  --deck-hi: 22, 26, 46;
+  --edge: rgba(255, 255, 255, 0.09);
+  --edge-hi: rgba(255, 255, 255, 0.2);
+  --hair: rgba(255, 255, 255, 0.07);
+  --chalk: #eaf0ff;
+  --mute: #7d89ab;
+  --accent: #12e3e3;
+  --accent-ink: #04131a;
+  --bad: var(--bad);
 
   --a: #12e3e3;
   --b: #ff2e88;
@@ -29,11 +42,21 @@
 
   --display: 'Chakra Petch', system-ui, sans-serif;
   --body: 'Anuphan Variable', 'Anuphan', system-ui, sans-serif;
+  --score-weight: 700;
+  --score-tracking: -0.02em;
+  --label-tracking: 0.14em;
+  --label-case: uppercase;
 
   --r-card: 12px;
   --r-chip: 6px;
+  --r-plate: 16px;
   --rail-h: 92px;
   --crop-box: 260px;
+
+  --plate: rgba(var(--deck), 0.62);
+  --plate-edge: var(--edge);
+  --lift: 0 18px 48px -24px rgba(0, 0, 0, 0.9);
+  --sheen: none;
 }
 
 *,
@@ -281,14 +304,14 @@ body.locked #settingsBtn {
 }
 
 .chip--solid {
-  background: rgba(255, 255, 255, 0.9);
-  color: #0b0d18;
+  background: var(--accent);
+  color: var(--accent-ink);
   border-color: transparent;
   font-weight: 500;
 }
 
 .chip--solid:hover {
-  background: #fff;
+  filter: brightness(1.12);
 }
 
 /* ── scores ────────────────────────────────────────────── */
@@ -560,7 +583,7 @@ body.locked #settingsBtn {
   place-items: center;
   border-radius: var(--r-chip);
   border: 1px solid var(--edge);
-  background: rgba(8, 10, 20, 0.8);
+  background: rgba(var(--deck), 0.86);
   color: var(--mute);
   font-size: 13px;
   line-height: 1;
@@ -594,7 +617,7 @@ body.locked #settingsBtn {
     width: 40px;
     height: 40px;
     font-size: 20px;
-    background: rgba(8, 10, 20, 0.92);
+    background: rgba(var(--deck), 0.94);
   }
 
   .player__minus {
@@ -631,7 +654,7 @@ body.locked #settingsBtn {
   place-items: center;
   border-radius: var(--r-chip);
   border: 1px solid var(--edge);
-  background: rgba(8, 10, 20, 0.8);
+  background: rgba(var(--deck), 0.86);
   color: var(--mute);
   cursor: grab;
   opacity: 0;
@@ -664,7 +687,7 @@ body.locked #settingsBtn {
     opacity: 1;
     width: 40px;
     height: 40px;
-    background: rgba(8, 10, 20, 0.92);
+    background: rgba(var(--deck), 0.94);
   }
 
   .player__grip::before {
@@ -807,7 +830,7 @@ body.drawer-open .scrim {
   right: 0;
   height: 100dvh;
   width: min(420px, 92vw);
-  background: rgba(9, 11, 21, 0.92);
+  background: rgba(var(--deck), 0.94);
   backdrop-filter: blur(28px);
   border-left: 1px solid var(--edge);
   display: flex;
@@ -1008,12 +1031,12 @@ body.drawer-open .drawer {
 }
 
 .toggle input:checked + i {
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--accent);
 }
 
 .toggle input:checked + i::after {
   transform: translateX(18px);
-  background: #0b0d18;
+  background: var(--void);
 }
 
 .toggle input:focus-visible + i {
@@ -1040,7 +1063,7 @@ body.drawer-open .drawer {
 }
 
 .hint--error {
-  color: #ff8592;
+  color: var(--bad);
 }
 
 /* ── presets ───────────────────────────────────────────── */
@@ -1187,7 +1210,7 @@ body.drawer-open .drawer {
 }
 
 .lib__drop:hover {
-  color: #ff8592;
+  color: var(--bad);
   background: rgba(255, 59, 78, 0.16);
 }
 
@@ -1226,15 +1249,15 @@ body.drawer-open .drawer {
 }
 
 .btn--solid {
-  background: #fff;
-  color: #0b0d18;
+  background: var(--accent);
+  color: var(--accent-ink);
   border-color: transparent;
   font-weight: 500;
 }
 
 .btn--danger {
   border-color: rgba(255, 59, 78, 0.4);
-  color: #ff8592;
+  color: var(--bad);
 }
 
 .btn--danger:hover {
@@ -1249,8 +1272,8 @@ body.drawer-open .drawer {
 .btn--big {
   font-size: 16px;
   padding: 14px 30px;
-  background: #fff;
-  color: #0b0d18;
+  background: var(--accent);
+  color: var(--accent-ink);
   border-color: transparent;
   font-weight: 500;
 }
@@ -1292,7 +1315,7 @@ kbd {
 .sheet {
   border: 1px solid var(--edge-hi);
   border-radius: 16px;
-  background: rgba(11, 13, 24, 0.96);
+  background: rgba(var(--deck), 0.97);
   backdrop-filter: blur(28px);
   color: var(--chalk);
   padding: 0;
@@ -1450,7 +1473,7 @@ code {
   gap: 9px;
   padding: 14px 24px 24px;
   margin: -14px -24px -24px;
-  background: linear-gradient(to top, rgba(11, 13, 24, 0.98) 72%, transparent);
+  background: linear-gradient(to top, rgba(var(--void), 0.98) 72%, transparent);
 }
 
 .spacer {
@@ -1755,8 +1778,8 @@ body.solo .group[data-team] {
 }
 
 .segmented button[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.92);
-  color: #0b0d18;
+  background: var(--accent);
+  color: var(--accent-ink);
   font-weight: 500;
 }
 
@@ -1784,7 +1807,7 @@ body.track .team__state {
     width: 26px;
     height: 26px;
     font-size: 16px;
-    background: rgba(8, 10, 20, 0.9);
+    background: rgba(var(--deck), 0.94);
   }
 }
 
@@ -1796,41 +1819,56 @@ body.on-home .vignette {
   display: none;
 }
 
+/* Two slow lights in the current theme's team colours, so the page is
+   already wearing the show before a single board exists. */
 body.on-home {
   background:
-    radial-gradient(1200px 600px at 20% -10%, rgba(18, 227, 227, 0.07), transparent 60%),
-    radial-gradient(1000px 500px at 85% 0%, rgba(255, 46, 136, 0.07), transparent 60%),
+    radial-gradient(1100px 620px at 12% -12%, color-mix(in srgb, var(--a) 11%, transparent), transparent 62%),
+    radial-gradient(900px 520px at 88% -6%, color-mix(in srgb, var(--b) 11%, transparent), transparent 62%),
     var(--void);
   overflow-y: auto;
 }
 
 .home {
-  max-width: 940px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 48px 24px 96px;
+  padding: clamp(40px, 7vh, 88px) 28px 110px;
 }
 
 .home__top {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 20px;
+  gap: 24px;
   flex-wrap: wrap;
-  margin-bottom: 34px;
+  margin-bottom: clamp(28px, 5vh, 52px);
 }
 
+/* A short rule in the accent, the way a title card opens. */
 .home__title {
   font-family: var(--display);
   font-weight: 700;
-  font-size: clamp(30px, 5vw, 44px);
-  letter-spacing: 0.02em;
-  margin: 0 0 4px;
+  font-size: clamp(38px, 6.4vw, 72px);
+  line-height: 0.96;
+  letter-spacing: -0.015em;
+  margin: 0 0 10px;
+}
+
+.home__title::before {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 3px;
+  margin-bottom: 18px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--a), var(--accent) 52%, var(--b));
 }
 
 .home__lede {
   color: var(--mute);
   margin: 0;
-  font-size: 15px;
+  font-size: clamp(14px, 1.3vw, 17px);
+  max-width: 44ch;
 }
 
 .home__who {
@@ -1839,44 +1877,69 @@ body.on-home {
   gap: 12px;
   font-size: 13px;
   color: var(--mute);
+  padding-bottom: 4px;
 }
 
 /* Signed in but not on the list: the address is the thing to act on. */
 .home__who--out {
-  color: var(--b);
+  color: var(--bad);
 }
 
+/* The console: one panel that does the only thing this page is for. */
 .home__make {
+  position: relative;
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 14px;
-  margin-bottom: 26px;
-  background: rgba(var(--deck), 0.72);
-  border: 1px solid var(--edge);
-  border-radius: var(--r-card);
+  padding: 18px;
+  margin-bottom: 30px;
+  background: var(--plate);
+  border: 1px solid var(--plate-edge);
+  border-radius: var(--r-plate);
+  box-shadow: var(--lift);
+  overflow: hidden;
+}
+
+.home__make::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--sheen);
+  pointer-events: none;
+}
+
+.home__make > * {
+  position: relative;
 }
 
 .home__make input[type='text'] {
-  flex: 1 1 240px;
+  flex: 1 1 280px;
   min-width: 0;
+  font-family: var(--display);
+  font-size: 17px;
+}
+
+.home__make select {
+  flex: 0 1 auto;
 }
 
 .home__make input[type='text'],
 .home__make select {
-  background: rgba(0, 0, 0, 0.32);
+  background: rgba(0, 0, 0, 0.3);
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: calc(var(--r-card) - 2px);
   color: var(--chalk);
   font: inherit;
   font-size: 15px;
-  padding: 11px 14px;
+  padding: 13px 16px;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .home__make input:focus,
 .home__make select:focus {
   outline: none;
-  border-color: var(--edge-hi);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 /* Signed out, say what will happen instead of deadening the controls. */
@@ -1894,7 +1957,7 @@ body.home-locked .home__note {
 
 /* A one-off errand, not a daily control: present but out of the way. */
 .home__bring {
-  margin: -16px 2px 24px;
+  margin: -18px 4px 30px;
   font-size: 13px;
   color: var(--mute);
 }
@@ -1911,47 +1974,65 @@ body.home-locked .home__note {
 }
 
 .home__bring button:hover {
-  color: var(--b);
+  color: var(--accent);
 }
 
+/* Boards tile across the width rather than stacking down one column: a shoot
+   week can have a dozen, and a single file of them scrolls out of sight. */
 .home__list {
   display: grid;
-  gap: 12px;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
 }
 
 .bcard {
+  position: relative;
   display: flex;
   align-items: stretch;
   gap: 10px;
-  background: rgba(var(--deck), 0.72);
-  border: 1px solid var(--edge);
+  background: var(--plate);
+  border: 1px solid var(--plate-edge);
   border-radius: var(--r-card);
-  transition: border-color 0.15s;
+  overflow: hidden;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+
+/* A colour stripe down the edge, so a glance across the grid separates them. */
+.bcard::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--a), var(--b));
+  opacity: 0.85;
 }
 
 .bcard:hover {
   border-color: var(--edge-hi);
+  transform: translateY(-2px);
+  box-shadow: var(--lift);
 }
 
 /* The whole card opens the board, so the target is the card, not a word in it. */
 .bcard__open {
   flex: 1;
   min-width: 0;
-  text-align: right;
+  text-align: left;
   background: none;
   border: 0;
   color: inherit;
   cursor: pointer;
-  padding: 18px 20px;
+  padding: 22px 20px 20px 24px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
 }
 
 .bcard__name {
   font-family: var(--display);
   font-weight: 600;
-  font-size: 19px;
+  font-size: 21px;
+  line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1975,8 +2056,8 @@ body.home-locked .home__note {
 }
 
 .bcard__del {
-  align-self: center;
-  margin-left: 14px;
+  align-self: flex-start;
+  margin: 14px 14px 0 0;
   padding: 7px 12px;
   font-family: var(--display);
   font-size: 12px;
@@ -1985,12 +2066,26 @@ body.home-locked .home__note {
   border: 1px solid var(--edge);
   color: var(--mute);
   cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.bcard:hover .bcard__del,
+.bcard__del:focus-visible {
+  opacity: 1;
 }
 
 .bcard__del:hover {
-  color: var(--b);
-  border-color: var(--b);
-  background: rgba(255, 46, 136, 0.08);
+  color: var(--bad);
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 12%, transparent);
+}
+
+/* Touch has no hover, so the delete would never appear. */
+@media (hover: none) {
+  .bcard__del {
+    opacity: 1;
+  }
 }
 
 body.home-locked .bcard__del {
@@ -1998,18 +2093,19 @@ body.home-locked .bcard__del {
 }
 
 .home__empty {
+  grid-column: 1 / -1;
   text-align: center;
-  padding: 64px 24px;
+  padding: 72px 24px;
   color: var(--mute);
   border: 1px dashed var(--edge);
-  border-radius: var(--r-card);
+  border-radius: var(--r-plate);
 }
 
 .home__empty strong {
   display: block;
   color: var(--chalk);
   font-family: var(--display);
-  font-size: 17px;
+  font-size: 19px;
   margin-bottom: 8px;
 }
 
@@ -2021,11 +2117,11 @@ body.home-locked .bcard__del {
 }
 
 .home__say--bad {
-  color: var(--b);
+  color: var(--bad);
 }
 
 .home__say--ok {
-  color: var(--a);
+  color: var(--accent);
 }
 
 @media (max-width: 560px) {
@@ -2033,7 +2129,205 @@ body.home-locked .bcard__del {
     padding: 28px 16px 64px;
   }
 
-  .bcard__del {
-    margin-left: 8px;
+  .home__list {
+    grid-template-columns: 1fr;
   }
+}
+
+/* ══════════════════════════════════════════════════════════
+   The look
+   ─────────────────────────────────────────────────────────
+   Everything below dresses what the sections above build.
+   It names no colour of its own: each rule reads the custom
+   properties themes.js wrote onto <html>, and the few places
+   where a look needs its own geometry sit under [data-theme]
+   at the bottom.
+   ══════════════════════════════════════════════════════════ */
+
+/* ── the look picker ───────────────────────────────────── */
+.themes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+
+.look {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 8px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--edge);
+  border-radius: calc(var(--r-card) - 2px);
+  color: var(--mute);
+  font-family: var(--display);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+/* Each tile is the stage it would build: two territories, a lit seam between
+   them, and the theme's own black closing in at the edges. */
+.look i {
+  display: block;
+  height: 46px;
+  border-radius: calc(var(--r-chip) + 1px);
+  background: linear-gradient(
+    90deg,
+    var(--look-a) 0 calc(50% - 2px),
+    var(--look-accent) calc(50% - 2px) calc(50% + 2px),
+    var(--look-b) calc(50% + 2px) 100%
+  );
+  box-shadow: inset 0 0 26px 12px var(--look-void);
+}
+
+.look:hover {
+  border-color: var(--edge-hi);
+  color: var(--chalk);
+}
+
+.look[aria-pressed='true'] {
+  color: var(--chalk);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* ── the rail reads as one instrument ──────────────────── */
+.rail {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.rules {
+  gap: 16px;
+  padding: 10px 30px;
+  border-radius: var(--r-plate);
+  border-color: var(--plate-edge);
+  background: var(--plate);
+  box-shadow: var(--lift);
+}
+
+.rules b {
+  font-weight: var(--score-weight);
+  letter-spacing: var(--score-tracking);
+}
+
+.rail__match {
+  letter-spacing: var(--label-tracking);
+  text-transform: var(--label-case);
+}
+
+/* ── the scores carry the theme's typography ───────────── */
+.team__name {
+  letter-spacing: 0.005em;
+}
+
+.team__score {
+  font-weight: var(--score-weight);
+  letter-spacing: var(--score-tracking);
+  font-size: clamp(92px, 14.5vw, 218px);
+}
+
+/* ── player cards sit on the theme's surface ───────────── */
+.player {
+  position: relative;
+  background: var(--plate);
+  border-color: var(--plate-edge);
+  border-radius: var(--r-card);
+  box-shadow: var(--lift);
+  overflow: hidden;
+}
+
+.player::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--sheen);
+  pointer-events: none;
+}
+
+.player > * {
+  position: relative;
+}
+
+.player__pts {
+  font-weight: var(--score-weight);
+  letter-spacing: var(--score-tracking);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── the takeover ──────────────────────────────────────── */
+.winner__eyebrow {
+  letter-spacing: var(--label-tracking);
+  text-transform: var(--label-case);
+}
+
+.winner__name {
+  font-weight: var(--score-weight);
+}
+
+.winner__score {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--score-tracking);
+}
+
+/* ── the eyebrow labels in the drawer ──────────────────── */
+.eyebrow {
+  letter-spacing: var(--label-tracking);
+}
+
+/* ══════════════════════════════════════════════════════════
+   Where a look needs more than colour
+   ══════════════════════════════════════════════════════════ */
+
+/* Prime time: light falls from above, and gold is a line, never a fill. */
+[data-theme='prime'] .rules,
+[data-theme='prime'] .home__make {
+  border-top-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+[data-theme='prime'] .team__score {
+  text-shadow:
+    0 0 70px color-mix(in srgb, var(--tc) 55%, transparent),
+    0 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* Minimal: no stage, so the page itself has to hold the frame. The glow under
+   the numerals goes — at this weight it would only blur the one thing that
+   matters, which is the digit's edge. */
+[data-theme='minimal'] body.on-home,
+body.on-home[data-theme='minimal'] {
+  background: var(--void);
+}
+
+/* The glow goes, but not the team's colour: which colour a team wears is the
+   operator's decision about their show, not the theme's to overrule. */
+[data-theme='minimal'] .team__score {
+  text-shadow: none;
+}
+
+[data-theme='minimal'] .player,
+[data-theme='minimal'] .rules,
+[data-theme='minimal'] .home__make,
+[data-theme='minimal'] .bcard {
+  box-shadow: none;
+  background: transparent;
+  border: 1px solid var(--edge);
+}
+
+[data-theme='minimal'] .bcard::before {
+  width: 2px;
+  background: var(--chalk);
+  opacity: 0.5;
+}
+
+[data-theme='minimal'] .vignette {
+  display: none;
+}
+
+/* Grand hall: the violet hangs in the air, so the vignette has to be deeper
+   than the arena alone would make it. */
+[data-theme='gala'] .vignette {
+  opacity: 1.15;
 }

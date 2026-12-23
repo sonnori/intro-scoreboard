@@ -18,6 +18,7 @@ import {
 import * as net from './api.js';
 import { startHome } from './home.js';
 import { PHOTOS } from './photos.js';
+import { applyTheme, themes } from './themes.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -33,6 +34,54 @@ let dismissedWinKey = null;
 let lastWinKey = null;
 
 const arena = createArena($('stage'));
+
+/**
+ * Dress the page.
+ *
+ * Only on a change: setting a few dozen custom properties and rebuilding the
+ * bloom pass on every score would be a lot of work to arrive back where we
+ * started. The arena is told at the same moment, so CSS and WebGL can never
+ * disagree about which show we are on.
+ */
+let wearing = null;
+function wearTheme() {
+  if (state.theme === wearing) return;
+  wearing = state.theme;
+  const theme = applyTheme(state.theme);
+  arena.setStage(theme.stage);
+  const blurb = $('themeBlurb');
+  if (blurb) blurb.textContent = theme.blurb;
+  for (const b of document.querySelectorAll('#themePick [data-theme]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.theme === theme.id));
+  }
+}
+
+/** The look picker: each button wears the theme it would apply. */
+function buildThemePicker() {
+  const host = $('themePick');
+  if (!host) return;
+  for (const theme of themes) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'look';
+    b.dataset.theme = theme.id;
+    b.setAttribute('aria-pressed', 'false');
+    b.style.setProperty('--look-void', theme.vars['--void']);
+    b.style.setProperty('--look-a', theme.teams.a);
+    b.style.setProperty('--look-b', theme.teams.b);
+    b.style.setProperty('--look-accent', theme.vars['--accent']);
+    b.innerHTML = '<i aria-hidden="true"></i><span></span>';
+    b.querySelector('span').textContent = theme.name;
+    b.addEventListener('click', () => {
+      if (!requireSetup()) return;
+      state.theme = theme.id;
+      wearTheme();
+      render();
+    });
+    host.appendChild(b);
+  }
+}
+buildThemePicker();
 
 /**
  * Changing the SETUP funnels through here. Scoring does not, and that is the
@@ -220,6 +269,7 @@ function buildRoster(team) {
 }
 
 function render() {
+  wearTheme();
   const s = evaluate(state);
   const solo = s.mode === 'solo';
 
@@ -1332,6 +1382,9 @@ $('savePresetBtn').addEventListener('click', async () => {
       {
         name,
         mode: state.mode,
+        // A show's look is part of the show, so it rides along with its
+        // line-up and rules rather than having to be picked again every tape.
+        theme: state.theme,
         rules: { ...state.rules },
         teams: { a: snapshotTeam(state.teams.a), b: snapshotTeam(state.teams.b) },
         solo: snapshotSolo(),

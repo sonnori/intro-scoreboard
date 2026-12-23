@@ -27,6 +27,7 @@
         <select id="homeFrom" aria-label="เริ่มจากพรีเซ็ต">
           <option value="">เริ่มจากกระดานเปล่า</option>
         </select>
+        <select id="homeLook" aria-label="หน้าตาของกระดาน"></select>
         <button class="btn btn--solid" id="homeCreate">สร้างกระดาน</button>
         <p class="home__note">พิมพ์ชื่อได้เลย พอกดสร้างจะขอให้เข้าสู่ระบบก่อน เพราะกระดานขึ้นไปให้ทุกเครื่องเห็น</p>
       </div>
@@ -99,6 +100,13 @@
       </div>
 
       <div class="drawer__body">
+        <div class="group">
+          <span class="eyebrow">หน้าตา <em>LOOK</em></span>
+          <div class="themes" id="themePick" role="group" aria-label="หน้าตาของกระดาน"></div>
+          <p class="hint" id="themeBlurb"></p>
+          <p class="hint">หน้าตาติดไปกับกระดาน ไม่ได้ติดกับเครื่อง เครื่องไหนเปิดกระดานนี้ก็เห็นแบบเดียวกัน</p>
+        </div>
+
         <div class="group">
           <span class="eyebrow">เกม <em>GAME</em></span>
           <label class="field">

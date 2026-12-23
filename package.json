@@ -14,7 +14,7 @@
     "start": "vite build && node server/index.mjs",
     "preview": "vite preview",
     "photos": "node scripts/fit-photos.mjs",
-    "test": "node test/router.test.mjs && node test/migrate.test.mjs && node test/boards.test.mjs && node test/play.test.mjs && node test/import.test.mjs",
+    "test": "node test/router.test.mjs && node test/migrate.test.mjs && node test/boards.test.mjs && node test/play.test.mjs && node test/import.test.mjs && node test/themes.test.mjs",
     "test:rules": "firebase emulators:exec --only firestore \"node test/rules.test.mjs\"",
     "test:db": "firebase emulators:exec --only firestore,auth \"node test/db.test.mjs\"",
     "test:all": "npm test && npm run test:rules && npm run test:db"

@@ -7,6 +7,7 @@
  * show, and inventing one would be a lie about where the numbers live.
  */
 import { api, login, logout, onAccessChange } from './api.js';
+import { applyTheme, themes, DEFAULT_THEME } from './themes.js';
 import {
   createBoard,
   deleteBoard,
@@ -148,7 +149,7 @@ async function create() {
       await login();
       applyAccess();
     }
-    const id = await createBoard(name, from || null);
+    const id = await createBoard(name, from || null, $('homeLook').value);
     say(`สร้าง "${name}" แล้ว กำลังเปิด…`, 'ok');
     location.href = `/b/${id}`;
   } catch (err) {
@@ -217,10 +218,42 @@ async function bringIn(file) {
   }
 }
 
+/**
+ * The look menu, which also dresses this page.
+ *
+ * Choosing a theme here repaints the home page in it straight away. That is
+ * not decoration: it is the only preview you get before the board exists, and
+ * it costs nothing because the whole look is custom properties.
+ */
+function buildLookPicker() {
+  const pick = $('homeLook');
+  for (const theme of themes) {
+    const opt = document.createElement('option');
+    opt.value = theme.id;
+    opt.textContent = `หน้าตา: ${theme.name}`;
+    pick.appendChild(opt);
+  }
+  pick.value = DEFAULT_THEME;
+  const wear = () => applyTheme(pick.value);
+  pick.addEventListener('change', wear);
+
+  // Choosing a preset dresses the menu in the look that preset was saved
+  // wearing. Otherwise the menu's own default would silently overrule it, and
+  // a show you set up once would come back in the wrong clothes every tape.
+  $('homeFrom').addEventListener('change', () => {
+    const from = presets.find((p) => p.id === $('homeFrom').value);
+    pick.value = themes.some((t) => t.id === from?.theme) ? from.theme : DEFAULT_THEME;
+    wear();
+  });
+
+  wear();
+}
+
 export async function startHome() {
   document.body.classList.add('on-home');
   $('home').hidden = false;
   $('board').hidden = true;
+  buildLookPicker();
 
   // A caller may have put a reason on screen already — "ไม่พบกระดานนี้", say.
   // Keep it rather than wipe it on the way in.

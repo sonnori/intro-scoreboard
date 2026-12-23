@@ -44,7 +44,7 @@ function chunk(type, data) {
  * @param {Buffer} pixels  size*size*channels, row-major
  * @param {number} channels 4 for RGBA (colour type 6), 3 for RGB (type 2)
  */
-function png(size, pixels, channels = 4) {
+export function png(size, pixels, channels = 4) {
   const stride = size * channels;
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0);

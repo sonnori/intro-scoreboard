@@ -7,7 +7,21 @@
  * show, and inventing one would be a lie about where the numbers live.
  */
 import { api, login, logout, onAccessChange } from './api.js';
-import { createBoard, deleteBoard, readPresets, watchBoards } from './db.js';
+import {
+  createBoard,
+  deleteBoard,
+  importBoard,
+  readPeople,
+  readPresets,
+  readSetting,
+  watchBoards,
+  writePerson,
+  writeSetting,
+} from './db.js';
+import { describeExport, readExport } from './import.js';
+
+// The same key api.js uses; the hidden list is one setting shared by the app.
+const HIDDEN_KEY = 'hiddenPhotos';
 
 const $ = (id) => document.getElementById(id);
 
@@ -142,6 +156,67 @@ async function create() {
   }
 }
 
+/**
+ * Bring the cast across. Somebody already in the book wins: an import should
+ * never quietly replace a face that was set up on purpose.
+ */
+async function bringPeople(cast, hidden) {
+  if (!cast.length && !hidden.length) return '';
+  const have = new Set((await readPeople()).map((p) => p.name));
+  let added = 0;
+  for (const person of cast) {
+    if (have.has(person.name)) continue;
+    await writePerson(person);
+    added++;
+  }
+  if (hidden.length) {
+    const now = (await readSetting(HIDDEN_KEY, [])) || [];
+    await writeSetting(HIDDEN_KEY, [...new Set([...now, ...hidden])]);
+  }
+  const skipped = cast.length - added;
+  return added ? ` เพิ่มรายชื่อ ${added} คน${skipped ? ` (ข้าม ${skipped} คนที่มีอยู่แล้ว)` : ''}` : '';
+}
+
+async function bringIn(file) {
+  let parsed;
+  try {
+    parsed = readExport(await file.text());
+  } catch (err) {
+    return say(err.message, 'bad');
+  }
+
+  const name =
+    $('homeName').value.trim() || file.name.replace(/\.json$/i, '').trim() || 'กระดานจากระบบเก่า';
+  const ok = confirm(
+    `นำเข้าเป็นกระดานชื่อ "${name}"?\n\n${describeExport(parsed)}\n\n` +
+      'คะแนนเก่าไม่ถูกนำเข้ามาด้วย เพราะคะแนนอยู่ในเครื่องที่กด ไม่ได้อยู่บนเซิร์ฟเวอร์',
+  );
+  if (!ok) return;
+
+  try {
+    if (!api.authed) {
+      say('ขอเข้าสู่ระบบก่อนนะ…');
+      await login();
+      applyAccess();
+    }
+    say('กำลังนำเข้า…');
+    const id = await importBoard(name, parsed.state);
+    // The board is the part that must not be lost. If the cast fails to come
+    // across, say so and still open the board rather than throwing both away.
+    let extra = '';
+    try {
+      extra = await bringPeople(parsed.cast, parsed.hidden);
+    } catch (err) {
+      say(`นำเข้ากระดานแล้ว แต่รายชื่อนักแสดงไม่สำเร็จ: ${hint(err)}`, 'bad');
+      return;
+    }
+    say(`นำเข้า "${name}" แล้ว${extra} กำลังเปิด…`, 'ok');
+    location.href = `/b/${id}`;
+  } catch (err) {
+    say(hint(err), 'bad');
+  }
+}
+
 export async function startHome() {
   document.body.classList.add('on-home');
   $('home').hidden = false;
@@ -155,6 +230,13 @@ export async function startHome() {
   onAccessChange(applyAccess);
 
   $('homeCreate').onclick = create;
+
+  $('homeImport').addEventListener('click', () => $('homeFile').click());
+  $('homeFile').addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // so picking the same file twice still fires
+    if (file) bringIn(file);
+  });
   // Not `onkeydown = (e) => e.key === 'Enter' && create()`: on a DOM0 handler,
   // returning false means preventDefault, and that expression returns false for
   // every key that is not Enter — which silently swallowed all typing here.

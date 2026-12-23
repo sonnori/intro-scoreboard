@@ -125,6 +125,17 @@ export async function createBoard(name, seed) {
 }
 
 /**
+ * Create a board from a line-up that already has photos on it — the path an
+ * import takes. `createBoard` cannot do this: it writes the document only, so
+ * a seed's faces would be dropped on the floor.
+ */
+export async function importBoard(name, state) {
+  const id = newId();
+  await saveBoard(id, hydrate(structuredClone(state)), name);
+  return id;
+}
+
+/**
  * Save the setup. Photos are written only where they changed, because a
  * portrait is ~70 KB and rewriting eight of them on every rename would be
  * both slow and a waste of the daily write quota.

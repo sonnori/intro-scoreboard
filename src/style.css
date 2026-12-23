@@ -1892,6 +1892,28 @@ body.home-locked .home__note {
   display: block;
 }
 
+/* A one-off errand, not a daily control: present but out of the way. */
+.home__bring {
+  margin: -16px 2px 24px;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.home__bring button {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--chalk);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.home__bring button:hover {
+  color: var(--b);
+}
+
 .home__list {
   display: grid;
   gap: 12px;

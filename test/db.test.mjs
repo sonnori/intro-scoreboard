@@ -121,6 +121,25 @@ is('เพิ่มคนแล้วอ่านกลับมาได้', p
 const faces = await db.readPersonPhotos([personId]);
 is('รูปของคนอยู่แยกเหมือนกัน', faces.get(personId), 'หน้าไนซ์');
 
+console.log('\nนำเข้าของเก่า');
+const brought = await db.importBoard('เทป 9 — ของเก่า', {
+  mode: 'team',
+  rules: { target: 15, deuce: true, cap: 0, track: false },
+  teams: {
+    a: { name: 'ชาวบ้าน', color: '#3B6BFF', players: [{ id: 'q1', name: 'นา', photo: '/assets/na.jpg' }] },
+    b: { name: 'ศิลปิน', color: '#FF4438', players: [{ id: 'q2', name: 'กัน', photo: 'data:หน้ากัน' }] },
+  },
+  solo: { players: [] },
+});
+const broughtBack = await db.readBoard(brought);
+is('นำเข้าแล้วชื่อกระดานถูก', broughtBack.name, 'เทป 9 — ของเก่า');
+is('รูปที่เป็นไฟล์ในเว็บมาถึง', broughtBack.teams.a.players[0].photo, '/assets/na.jpg');
+is('รูปที่ฝังมาเป็น base64 มาถึง', broughtBack.teams.b.players[0].photo, 'data:หน้ากัน');
+is('กติกาเดิมมาด้วย', broughtBack.rules.target, 15);
+is('ชื่อทีมเดิมมาด้วย', broughtBack.teams.a.name, 'ชาวบ้าน');
+is('คะแนนเริ่มที่ศูนย์เสมอ', broughtBack.teams.b.players[0].points, 0);
+await db.deleteBoard(brought);
+
 console.log('\nลบแล้วต้องไม่เหลือขยะ');
 await db.deleteBoard(id);
 const leftovers = await (await fetch(`${REST}/boards/${id}/photos`)).json();

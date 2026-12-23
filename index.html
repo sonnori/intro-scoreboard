@@ -31,6 +31,12 @@
         <p class="home__note">พิมพ์ชื่อได้เลย พอกดสร้างจะขอให้เข้าสู่ระบบก่อน เพราะกระดานขึ้นไปให้ทุกเครื่องเห็น</p>
       </div>
 
+      <p class="home__bring">
+        มีข้อมูลจากระบบเก่า?
+        <button type="button" id="homeImport">นำเข้าจากไฟล์</button>
+        <input type="file" id="homeFile" accept=".json,application/json" hidden />
+      </p>
+
       <div class="home__list" id="homeList"></div>
       <p class="home__say" id="homeSay"></p>
     </section>

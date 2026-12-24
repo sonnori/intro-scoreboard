@@ -212,7 +212,7 @@ function buildRoster(team) {
     const pts = document.createElement('div');
     pts.className = 'player__pts';
     pts.dataset.pts = p.id;
-    pts.textContent = p.points;
+    setFigures(pts, p.points);
 
     const edit = document.createElement('span');
     edit.className = 'player__edit';
@@ -350,9 +350,36 @@ function scoreMap() {
   return out;
 }
 
+/**
+ * Write a number as fixed-width figure cells.
+ *
+ * Four of the six display faces — Chakra Petch, Bai Jamjuree, Kanit, Charm —
+ * ship no tabular figures, so `font-variant-numeric: tabular-nums` has nothing
+ * to switch on and a score changes width as it counts: measured on the live
+ * board, the score's edge walks 40 px between 10 and 11. Each digit gets a
+ * cell one `ch` wide instead. `ch` is the advance of "0", which is the widest
+ * figure in every one of those faces, so nothing is clipped and the typeface
+ * is left exactly as the theme chose it.
+ */
+function setFigures(el, value) {
+  const text = String(value);
+  if (el.dataset.figures === text) return;
+  el.dataset.figures = text;
+  el.textContent = '';
+  for (const ch of text) {
+    if (ch >= '0' && ch <= '9') {
+      const cell = document.createElement('i');
+      cell.textContent = ch;
+      el.append(cell);
+    } else {
+      el.append(ch);
+    }
+  }
+}
+
 function bumpScore(el, value) {
-  if (el.textContent === String(value)) return;
-  el.textContent = value;
+  if (el.dataset.figures === String(value)) return;
+  setFigures(el, value);
   el.classList.add('pop');
   setTimeout(() => el.classList.remove('pop'), 200);
 }
@@ -466,10 +493,10 @@ function renderWinner(s) {
   const color =
     s.mode === 'solo' ? colorOf('solo', s.winner) : state.teams[s.winner].color;
   $('winnerName').textContent = s.winnerName;
-  $('winnerScore').textContent =
-    s.mode === 'solo'
-      ? `${s.top} – ${s.ranked[1]?.points ?? 0}`
-      : `${s.a} – ${s.b}`;
+  setFigures(
+    $('winnerScore'),
+    s.mode === 'solo' ? `${s.top} – ${s.ranked[1]?.points ?? 0}` : `${s.a} – ${s.b}`
+  );
   $('winner').style.setProperty('--wc', color);
   if (s.key !== lastWinKey) {
     lastWinKey = s.key;

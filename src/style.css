@@ -380,6 +380,22 @@ body.locked #settingsBtn {
   white-space: nowrap;
 }
 
+/*
+ * Figure cells. Written by setFigures() in main.js, because four of the six
+ * display faces carry no tabular figures and `tabular-nums` above is then a
+ * no-op. One `ch` is the advance of "0" — the widest figure in each of those
+ * faces — so every digit sits in the same box and a counting score stops
+ * breathing. `tabular-nums` stays for the two faces that do answer it.
+ */
+.team__score i,
+.player__pts i,
+.winner__score i {
+  display: inline-block;
+  width: 1ch;
+  font-style: normal;
+  text-align: center;
+}
+
 .team__score {
   font-family: var(--display);
   font-weight: 700;

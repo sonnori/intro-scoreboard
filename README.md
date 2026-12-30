@@ -53,8 +53,12 @@
    ช่อง "Email link" ปิดไว้ ไม่ได้ใช้
 2. **Authentication → Users → Add user** → อีเมล `crew@scoreboard.invalid`
    ส่วน password คือรหัสทีมงาน (Firebase บังคับอย่างน้อย 6 ตัว)
-3. **Firestore → คอลเล็กชัน `allowlist`** → document ID พิมพ์ให้ตรงเป๊ะว่า
-   `crew@scoreboard.invalid` ไม่ต้องใส่ field อะไรเลย โค้ดเช็คแค่ว่ามีอยู่จริง
+3. **Firestore → คอลเล็กชัน `allowlist`** → **Add document** → Document ID
+   พิมพ์ให้ตรงเป๊ะว่า `crew@scoreboard.invalid` **อย่ากดปุ่ม Auto-ID ข้าง ๆ**
+   มันจะสุ่มรหัสมาให้แทน แล้วกฎจะหาไม่เจอ
+   คอนโซลไม่ยอมให้เซฟ document ที่ไม่มี field เลย ใส่ `note` เป็น string
+   อธิบายไว้สักหน่อยว่าอันนี้คืออะไร เผื่อคนมาเปิดเจอทีหลัง
+   โค้ดไม่เคยอ่านข้างใน เช็คแค่ว่า document มีอยู่จริง
 
 อีเมลเดียวกันนี้ใช้สองที่ (ขั้น 2 กับขั้น 3) จึง export ไว้เป็น `CREW` ใน
 [`src/auth.js`](src/auth.js) ขั้นตอนที่ต้องพิมพ์สตริงเดิมซ้ำจากความทรงจำ

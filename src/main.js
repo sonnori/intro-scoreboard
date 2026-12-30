@@ -15,6 +15,7 @@ import {
   soloColor,
   freeSoloColor,
 } from './store.js';
+import { numberEntries, toCsv } from './log.js';
 import * as net from './api.js';
 import { startHome } from './home.js';
 import { PHOTOS } from './photos.js';
@@ -29,7 +30,6 @@ let hiddenPhotos = [];
 let lastShape = null;
 let booting = true;
 let applyingRemote = false;
-const history = [];
 let dismissedWinKey = null;
 let lastWinKey = null;
 
@@ -138,8 +138,7 @@ function award(team, id, delta, originEl) {
   if (player.points + delta < 0) return;
 
   player.points += delta;
-  history.push({ team, id, delta });
-  if (history.length > 200) history.shift();
+  writeLog(team, id, player, delta);
 
   if (delta > 0) {
     const side = sideOf(team, id);
@@ -150,14 +149,52 @@ function award(team, id, delta, originEl) {
   render();
 }
 
+/**
+ * Which rows this moment is still allowed to cancel.
+ *
+ * Only this match's, because a new match zeroed the board and reaching back
+ * past that would subtract a point from a score that no longer contains it.
+ * And only this format's, because the two rosters keep their own numbers:
+ * undoing a team row while the solo board is up would quietly move a figure
+ * nobody can see.
+ *
+ * Flipping format and back makes the earlier rows undoable again, which is
+ * right — those points are still on the board, exactly where they were left.
+ */
+const undoable = (e) => e.match === state.matchNo && (e.team === 'solo') === (state.mode === 'solo');
+
 function undo() {
-  const last = history.pop();
+  const last = net.logUndo(undoable);
   if (!last) return;
   const player = playerById(last.team, last.id);
   if (player) player.points = Math.max(0, player.points - last.delta);
   dismissedWinKey = null;
   if (state.sound) sfx.undo();
   render();
+}
+
+/**
+ * Record a tap.
+ *
+ * The names are copied in rather than referenced: a log says what was true
+ * when it was written, so a player renamed next week must not rewrite last
+ * week's rows. The score the tap arrived at goes in for the same reason —
+ * it is a fact about that moment, not a figure to be recomputed later.
+ */
+function writeLog(team, id, player, delta) {
+  const after = evaluate(state);
+  net.logAppend({
+    at: Date.now(),
+    match: state.matchNo,
+    team,
+    id,
+    who: player.name,
+    side: team === 'solo' ? '' : state.teams[team].name,
+    delta,
+    pts: player.points,
+    a: after.mode === 'team' ? after.a : 0,
+    b: after.mode === 'team' ? after.b : 0,
+  });
 }
 
 function floatBump(el, color) {
@@ -288,7 +325,10 @@ function render() {
     }
     rosterOf(state, key).forEach((p) => {
       const el = document.querySelector(`[data-pts="${p.id}"]`);
-      if (el && el.textContent !== String(p.points)) el.textContent = p.points;
+      // setFigures, not textContent: a plain assignment here would throw away
+      // the figure cells buildRoster put in and let the number breathe again
+      // the first time it changed.
+      if (el) setFigures(el, p.points);
     });
   }
 
@@ -297,7 +337,7 @@ function render() {
 
   $('matchLabel').textContent = `แมตช์ ${state.matchNo}`;
   renderRulesPlate(s);
-  $('undoBtn').disabled = history.length === 0;
+  $('undoBtn').disabled = !net.logCanUndo(undoable);
   renderWinner(s);
 
   // Writing back a change that came from another screen would ping-pong forever.
@@ -1072,7 +1112,6 @@ document.querySelectorAll('#modePick button').forEach((btn) =>
   btn.addEventListener('click', () => {
     if (state.mode === btn.dataset.mode) return;
     state.mode = btn.dataset.mode;
-    history.length = 0;
     dismissedWinKey = lastWinKey = null;
     rosterSig.a = rosterSig.b = rosterSig.solo = null;
     syncDrawer();
@@ -1102,9 +1141,9 @@ $('resetScores').addEventListener('click', () => {
 });
 
 $('resetAll').addEventListener('click', () => {
-  if (!confirm('ลบผู้เล่นทั้งหมดและตั้งกติกากลับค่าเริ่มต้น?')) return;
+  if (!confirm('ลบผู้เล่นทั้งหมด ล้างประวัติการให้แต้ม และตั้งกติกากลับค่าเริ่มต้น?')) return;
   state = reset();
-  history.length = 0;
+  net.logClear();
   dismissedWinKey = lastWinKey = null;
   rosterSig.a = rosterSig.b = rosterSig.solo = null;
   syncDrawer();
@@ -1157,7 +1196,6 @@ function syncDrawer() {
 function newMatch() {
   for (const key of ['a', 'b', 'solo']) rosterOf(state, key).forEach((p) => (p.points = 0));
   state.matchNo += 1;
-  history.length = 0;
   dismissedWinKey = lastWinKey = null;
   render();
 }
@@ -1179,6 +1217,151 @@ $('soundBtn').addEventListener('click', () => {
   // Whether this machine plays a sting is this machine's business, so it is
   // remembered whether or not anybody is signed in.
   net.saveMatch(state, scoreMap());
+});
+
+/* ── the log ───────────────────────────────────────────── */
+
+const logSheet = $('logSheet');
+
+const clockOf = (ms) =>
+  new Date(ms).toLocaleTimeString('th-TH', {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+
+function openLog() {
+  renderLog();
+  logSheet.showModal();
+}
+
+/**
+ * Draw the log, newest first.
+ *
+ * Newest first because of when it gets opened: somebody has just tapped and
+ * wants to check that tap, so the row they came for is the one under the
+ * heading and nobody scrolls for it.
+ *
+ * Cancelled rows are kept but folded away behind a tick box. Shown by default
+ * they would be most of what an operator reads on a bad night, and the
+ * question they open this for is what the score IS; shown on request they are
+ * the only way to answer what the score briefly SAID.
+ */
+function renderLog() {
+  const unit = state.game.unit || 'แต้ม';
+  const showUndone = $('logShowUndone').checked;
+  const all = numberEntries(net.logEntries());
+  const rows = showUndone ? all : all.filter((e) => !e.undone);
+  const live = all.filter((e) => !e.undone).length;
+  const cancelled = all.length - live;
+
+  $('logCount').textContent = cancelled
+    ? `${live} รายการ · ยกเลิกไป ${cancelled}`
+    : `${live} รายการ`;
+  $('logEmpty').hidden = all.length > 0;
+  $('logCsv').disabled = all.length === 0;
+  // Nothing to show and nothing to hide: the tick box is only a question once
+  // something has been cancelled.
+  $('logShowUndone').closest('.toggle').hidden = cancelled === 0 && !showUndone;
+
+  const host = $('logList');
+  host.textContent = '';
+  host.hidden = rows.length === 0;
+  if (!rows.length) return;
+
+  const frag = document.createDocumentFragment();
+  const head = document.createElement('div');
+  head.className = 'logrow logrow--head';
+  // The first column counts questions, so it wears the game's word for one.
+  // The fourth is what that tap moved, which is a figure and not a question.
+  for (const label of [`${unit}ที่`, 'เวลา', 'ใคร', 'ได้', 'คะแนน']) {
+    const cell = document.createElement('span');
+    cell.textContent = label;
+    head.appendChild(cell);
+  }
+  frag.appendChild(head);
+
+  let match = null;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const e = rows[i];
+    if (e.match !== match) {
+      match = e.match;
+      const played = all.filter((x) => x.match === match && !x.undone).reduce((n, x) => n + x.delta, 0);
+      const title = document.createElement('div');
+      title.className = 'log__match';
+      title.textContent = `แมตช์ ${match} · ${Math.max(0, played)} ${unit}`;
+      frag.appendChild(title);
+    }
+
+    const row = document.createElement('div');
+    row.className = 'logrow';
+    if (e.undone) row.classList.add('logrow--undone');
+    if (e.delta < 0) row.classList.add('logrow--minus');
+
+    const no = document.createElement('span');
+    no.className = 'logrow__no';
+    no.textContent = e.no || '—';
+
+    const time = document.createElement('span');
+    time.className = 'logrow__time';
+    time.textContent = clockOf(e.at);
+
+    // The name is its own element rather than a bare text node so it can be
+    // cut with an ellipsis: Thai wraps between characters, so a long name left
+    // loose turns one row into five on a narrow window.
+    const who = document.createElement('span');
+    who.className = 'logrow__who';
+    const name = document.createElement('b');
+    name.textContent = e.who || '—';
+    who.appendChild(name);
+    if (e.side) {
+      const side = document.createElement('em');
+      side.textContent = e.side;
+      who.appendChild(side);
+    }
+
+    const delta = document.createElement('span');
+    delta.className = 'logrow__delta';
+    // A real minus sign, as the minus control on the card uses. The CSV keeps
+    // the hyphen, because a spreadsheet will not read U+2212 as a number.
+    delta.textContent = e.delta > 0 ? `+${e.delta}` : `−${Math.abs(e.delta)}`;
+
+    const after = document.createElement('span');
+    after.className = 'logrow__after';
+    after.textContent = e.team === 'solo' ? `${e.pts}` : `${e.a}–${e.b}`;
+
+    row.append(no, time, who, delta, after);
+    frag.appendChild(row);
+  }
+
+  host.appendChild(frag);
+}
+
+/** A filename the edit suite can find again: the board, then the day. */
+function logFilename() {
+  const name = (state.name || state.game.name || 'scoreboard').replace(/[\\/:*?"<>|]+/g, '-').trim();
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${name} ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.csv`;
+}
+
+$('logBtn').addEventListener('click', openLog);
+$('logClose').addEventListener('click', () => logSheet.close());
+$('logShowUndone').addEventListener('change', renderLog);
+
+$('logCsv').addEventListener('click', () => {
+  const blob = new Blob([toCsv(net.logEntries(), { unit: state.game.unit })], {
+    type: 'text/csv;charset=utf-8',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = logFilename();
+  a.click();
+  // Revoked late: Safari has been known to cancel a download whose blob url
+  // went away in the same tick the click fired.
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 });
 
 $('cleanBtn').addEventListener('click', toggleClean);
@@ -1207,8 +1390,13 @@ function slotFor(e, team) {
 }
 
 window.addEventListener('keydown', (e) => {
-  const typing = e.target.matches?.('input, textarea') || sheet.open;
-  if (typing) return;
+  // Any open dialog takes the keyboard, not just the player sheet: a Q typed
+  // over the log or the login box must never land a point on the board behind.
+  const busy = e.target.matches?.('input, textarea') || document.querySelector('dialog[open]');
+  if (busy) return;
+  // The front door shares this page with the board. None of these keys mean
+  // anything there, and L would open an empty log over the list of boards.
+  if (document.body.classList.contains('on-home')) return;
 
   if ((e.metaKey || e.ctrlKey) && isKey(e, 'KeyZ', 'Z')) {
     e.preventDefault();
@@ -1227,6 +1415,10 @@ window.addEventListener('keydown', (e) => {
   if (isKey(e, 'KeyH', 'H')) {
     e.preventDefault();
     return toggleClean();
+  }
+  if (isKey(e, 'KeyL', 'L')) {
+    e.preventDefault();
+    return openLog();
   }
   if (e.key === 'Escape') {
     if (isSorting()) return cancelSort();
@@ -1460,7 +1652,6 @@ function loadPreset(preset) {
     teams: { a: build('a'), b: build('b') },
     solo: { players: revive(preset.solo) },
   });
-  history.length = 0;
   dismissedWinKey = lastWinKey = null;
   rosterSig.a = rosterSig.b = rosterSig.solo = null;
   syncDrawer();

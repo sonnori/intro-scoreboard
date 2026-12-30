@@ -60,6 +60,7 @@
 
         <div class="rail__right">
           <button class="chip" id="undoBtn" title="เลิกทำ (⌘Z)" disabled>เลิกทำ</button>
+          <button class="chip" id="logBtn" title="ประวัติการให้แต้ม (L)">ประวัติ</button>
           <button class="chip" id="soundBtn" aria-pressed="true">เสียง</button>
           <button class="chip" id="fsBtn">เต็มจอ</button>
           <button class="chip" id="lockBtn" hidden>ปลดล็อก</button>
@@ -206,7 +207,10 @@
             <button class="btn" id="resetScores">ล้างคะแนน</button>
             <button class="btn btn--danger" id="resetAll">เริ่มใหม่ทั้งหมด</button>
           </div>
-          <p class="hint">ล้างคะแนน เก็บผู้เล่นไว้ เริ่มใหม่ทั้งหมด ลบผู้เล่นและกติกากลับค่าเริ่มต้น</p>
+          <p class="hint">
+            ล้างคะแนน เริ่มแมตช์ถัดไป เก็บผู้เล่นและประวัติไว้ · เริ่มใหม่ทั้งหมด ลบผู้เล่น
+            ล้างประวัติ และตั้งกติกากลับค่าเริ่มต้น
+          </p>
         </div>
 
         <div class="group">
@@ -217,6 +221,7 @@
             <li><kbd>Q</kbd>…<kbd>O</kbd><span>โหมดเดี่ยว ให้แต้มคนที่ 1–8 เรียงจากซ้าย</span></li>
             <li><kbd>⌘</kbd><kbd>Z</kbd><span>เลิกทำแต้มล่าสุด</span></li>
             <li><kbd>H</kbd><span>สลับโหมดออกอากาศ (ซ่อนปุ่มควบคุม)</span></li>
+            <li><kbd>L</kbd><span>เปิดประวัติการให้แต้ม</span></li>
           </ul>
         </div>
       </div>
@@ -292,6 +297,41 @@
           <button type="submit" class="btn btn--solid" id="savePlayer">บันทึก</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog class="sheet sheet--log" id="logSheet">
+      <div class="sheet__form">
+        <div class="log__head">
+          <h3>ประวัติการให้แต้ม</h3>
+          <span class="log__count" id="logCount"></span>
+        </div>
+
+        <p class="hint" id="logEmpty" hidden>
+          ยังไม่มีการให้แต้มในกระดานนี้ — กดแต้มสักข้อแล้วเปิดดูใหม่
+        </p>
+
+        <div class="log" id="logList"></div>
+
+        <label class="toggle">
+          <input type="checkbox" id="logShowUndone" />
+          <i></i>
+          <span>
+            แสดงรายการที่ยกเลิกไปแล้ว
+            <small>ของที่กดเลิกทำยังอยู่ในบันทึก แค่ไม่นับและไม่แสดง</small>
+          </span>
+        </label>
+
+        <p class="hint">
+          บันทึกอยู่ในเครื่องนี้เครื่องเดียวเหมือนคะแนน ไม่ขึ้นเซิร์ฟเวอร์ และไม่หายตอนรีเฟรช ·
+          ไฟล์ CSV มีเวลานาฬิกาของทุกแต้ม เอาไปเทียบไทม์โค้ดกล้องในห้องตัดต่อได้
+        </p>
+
+        <div class="sheet__actions">
+          <button type="button" class="btn btn--ghost" id="logCsv">บันทึกเป็นไฟล์ CSV</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn--solid" id="logClose">ปิด</button>
+        </div>
+      </div>
     </dialog>
 
     <dialog class="sheet sheet--narrow" id="loginSheet">

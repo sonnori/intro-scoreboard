@@ -13,6 +13,9 @@
  *   that you resume a match on the machine you played it on, which is how a
  *   taping works anyway: one laptop, one HDMI cable, one screen.
  *
+ *   The LOG — every tap, with the clock on it — sits beside the score, for
+ *   the same reason and on the same machine. See log.js.
+ *
  * Reading a board needs no account at all — the studio display must never be
  * able to lock itself out. Changing one needs a Google sign-in on the crew
  * allowlist. See auth.js and firestore.rules.
@@ -22,6 +25,7 @@ import { db } from './firebase.js';
 import * as store from './db.js';
 import { signIn, signOut, watchUser } from './auth.js';
 import { applyPlay, extractPlay, loadPlay, savePlay } from './play.js';
+import { appendEntry, blankLog, canUndo, clearLog, loadLog, saveLog, undoLast } from './log.js';
 
 const MIRROR = (id) => `scoreboard/board/${id}`;
 const HIDDEN_KEY = 'hiddenPhotos';
@@ -119,6 +123,7 @@ export async function bootstrap(defaults) {
   if (board) localSet(MIRROR(id), board);
 
   const match = applyPlay(board || defaults(), loadPlay(id));
+  logbook = id ? loadLog(id) : blankLog();
 
   let presets = [];
   let cast = [];
@@ -184,6 +189,41 @@ export function saveMatch(match, scores = null) {
       onError?.(e.message);
     }
   }, 400);
+}
+
+/* ── the log ───────────────────────────────────────────── */
+
+/**
+ * The working copy of this board's log.
+ *
+ * Held here rather than handed to main.js so that callers never have to carry
+ * a board id around, exactly as `saveMatch` does not make them. Every change
+ * is written straight through; losing the last row to a tab closing is the
+ * one failure this record cannot afford.
+ */
+let logbook = blankLog();
+
+export const logEntries = () => logbook.entries;
+
+export function logAppend(entry) {
+  logbook = appendEntry(logbook, entry);
+  if (api.boardId) saveLog(api.boardId, logbook);
+  return logbook.entries;
+}
+
+/** Cancel the newest row the caller accepts, and say which it was. */
+export function logUndo(fits) {
+  const { log, entry } = undoLast(logbook, fits);
+  logbook = log;
+  if (entry && api.boardId) saveLog(api.boardId, logbook);
+  return entry;
+}
+
+export const logCanUndo = (fits) => canUndo(logbook, fits);
+
+export function logClear() {
+  logbook = blankLog();
+  if (api.boardId) clearLog(api.boardId);
 }
 
 /* ── live updates from other machines ──────────────────── */

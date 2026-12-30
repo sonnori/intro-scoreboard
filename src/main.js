@@ -1733,6 +1733,10 @@ function applyAccess() {
     return;
   }
 
+  // index.html ships the board hidden so the front door never opens with a
+   // flash of a scoreboard. This is the one place that says otherwise.
+  $('board').hidden = false;
+
   state = hydrate(data.match);
   presets = data.presets || [];
   cast = data.cast || [];

@@ -236,7 +236,22 @@ function buildLookPicker() {
     pick.appendChild(opt);
   }
   pick.value = DEFAULT_THEME;
-  const wear = () => applyTheme(pick.value);
+
+  // This page used to preview a look by putting it on. It no longer can: the
+  // app keeps its own light skin now, so a theme's colours stop at the board.
+  // The strip beside the menu does the showing instead, the same way the tiles
+  // in the drawer do. applyTheme still runs, because the board this page is
+  // about to open reads what it writes.
+  const bar = $('homeSwatch');
+  const wear = () => {
+    const theme = applyTheme(pick.value);
+    bar.style.background =
+      `linear-gradient(90deg, ${theme.teams.a} 0 calc(50% - 3px),` +
+      ` ${theme.vars['--accent']} calc(50% - 3px) calc(50% + 3px),` +
+      ` ${theme.teams.b} calc(50% + 3px) 100%)`;
+    bar.style.boxShadow = `inset 0 0 20px 8px ${theme.vars['--void']}`;
+    bar.title = `หน้าตา: ${theme.name}`;
+  };
   pick.addEventListener('change', wear);
 
   // Choosing a preset dresses the menu in the look that preset was saved

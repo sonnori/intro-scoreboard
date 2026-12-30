@@ -71,6 +71,90 @@
   --plate-edge: var(--edge);
   --lift: 0 18px 48px -24px rgba(0, 0, 0, 0.9);
   --sheen: none;
+
+  /* A surface lifted off the one behind it, and a well sunk into it. Named
+     rather than written inline because the app's own panels are light and the
+     board's are dark: the same rule has to read both ways, and it can only do
+     that if the value is a token somebody else sets. */
+  --fill: rgba(255, 255, 255, 0.05);
+  --fill-hi: rgba(255, 255, 255, 0.11);
+  --well: rgba(0, 0, 0, 0.26);
+  --stripe: rgba(255, 255, 255, 0.022);
+
+  /* The app's own paper. No theme writes this one, so it survives whatever
+     themes.js puts on <html>. */
+  --ui-page: #f1f4f9;
+}
+
+/* ── the app's own skin ───────────────────────────────────
+   The board wears a theme. The app around it does not.
+
+   A theme dresses what the camera sees: the scores, the
+   names, the stage behind them. The front door and the
+   panels an operator types into are never in shot, and
+   dressing them in whichever night the board happened to be
+   wearing made the app itself hard to work in — white on
+   black here, a different white on a different black there,
+   and a form you had to hunt for the edges of.
+
+   So the chrome re-declares the same token names with a
+   light set. themes.js still writes a show's values onto
+   <html>; they simply stop at this boundary, because a
+   declaration on an element beats one inherited from an
+   ancestor. Every rule below keeps asking for var(--chalk)
+   and needs no change, the board subtree never sees these
+   values, and a class used on both sides — .btn is on the
+   front door and on the winner takeover — comes out right
+   in each without being told which it is in.
+   ───────────────────────────────────────────────────────── */
+.home,
+.drawer,
+.sheet {
+  --void: var(--ui-page);
+  --deck: 255, 255, 255;
+  --deck-hi: 248, 250, 253;
+  --edge: rgba(17, 24, 39, 0.14);
+  --edge-hi: rgba(17, 24, 39, 0.3);
+  --hair: rgba(17, 24, 39, 0.09);
+  --chalk: #111827;
+  --mute: #5a6478;
+  --accent: #1d4ed8;
+  --accent-ink: #ffffff;
+  /* The board's red is a glow on black. The same red on paper is a smudge. */
+  --bad: #c0271a;
+
+  /* The cards on the front door carry a colour down one edge. Those are the
+     app's stripes, not a show's, so they do not follow whichever look the
+     picker is sitting on. */
+  --a: #1d4ed8;
+  --b: #c0392b;
+  --a-lo: rgba(29, 78, 216, 0.1);
+  --b-lo: rgba(192, 57, 43, 0.1);
+
+  --display: 'Chakra Petch', system-ui, sans-serif;
+  --body: 'Anuphan Variable', 'Anuphan', system-ui, sans-serif;
+  --label-tracking: 0.14em;
+  --label-case: uppercase;
+
+  --r-card: 12px;
+  --r-chip: 6px;
+  --r-plate: 14px;
+
+  --plate: #ffffff;
+  --plate-edge: rgba(17, 24, 39, 0.12);
+  --lift: 0 18px 40px -26px rgba(17, 24, 39, 0.4);
+  --sheen: none;
+
+  /* On paper a surface lifts by darkening, not by lightening. */
+  --fill: rgba(17, 24, 39, 0.04);
+  --fill-hi: rgba(17, 24, 39, 0.08);
+  --well: rgba(17, 24, 39, 0.05);
+  --stripe: rgba(17, 24, 39, 0.025);
+
+  /* body resolved these against the board's tokens and handed down the answer,
+     not the question. Ask again here or the text arrives in the theme's ink. */
+  color: var(--chalk);
+  font-family: var(--body);
 }
 
 *,
@@ -299,6 +383,26 @@ body.locked #settingsBtn {
   border-radius: var(--r-chip);
   cursor: pointer;
   transition: border-color 0.18s, background 0.18s, opacity 0.18s;
+}
+
+/* The way back, which is a link and so needs talking out of looking like one. */
+.chip--back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: var(--mute);
+}
+
+.chip--back::before {
+  content: '\2190';
+  font-size: 15px;
+  line-height: 1;
+}
+
+.chip--back:hover {
+  color: var(--chalk);
+  border-color: var(--edge-hi);
 }
 
 .chip:hover:not(:disabled) {
@@ -940,7 +1044,7 @@ body.drawer-open .drawer {
 .field input[type='password'] {
   flex: 1;
   min-width: 0;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill);
   border: 1px solid var(--edge);
   border-radius: var(--r-chip);
   padding: 9px 12px;
@@ -951,7 +1055,7 @@ body.drawer-open .drawer {
 .field input[type='password']:focus {
   border-color: var(--edge-hi);
   outline: none;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--fill-hi);
 }
 
 .swatches {
@@ -968,7 +1072,7 @@ body.drawer-open .drawer {
   border: 0;
   cursor: pointer;
   padding: 0;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 0 1px var(--edge-hi);
   transition: transform 0.16s, box-shadow 0.16s;
 }
 
@@ -992,7 +1096,7 @@ body.drawer-open .drawer {
 .stepper button {
   width: 34px;
   height: 36px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--fill);
   border: 0;
   cursor: pointer;
   color: var(--chalk);
@@ -1000,7 +1104,7 @@ body.drawer-open .drawer {
 }
 
 .stepper button:hover {
-  background: rgba(255, 255, 255, 0.11);
+  background: var(--fill-hi);
 }
 
 .stepper input {
@@ -1042,7 +1146,7 @@ body.drawer-open .drawer {
   width: 42px;
   height: 24px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--fill-hi);
   border: 1px solid var(--edge);
   position: relative;
   transition: background 0.22s;
@@ -1111,7 +1215,7 @@ body.drawer-open .drawer {
   padding: 10px 12px;
   border: 1px solid var(--edge);
   border-radius: var(--r-chip);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--fill);
 }
 
 .preset__name {
@@ -1144,7 +1248,7 @@ body.drawer-open .drawer {
 .row input[type='text'] {
   flex: 1;
   min-width: 0;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill);
   border: 1px solid var(--edge);
   border-radius: var(--r-chip);
   padding: 9px 12px;
@@ -1178,7 +1282,7 @@ body.drawer-open .drawer {
   padding: 10px 6px 8px;
   border: 1px solid var(--edge);
   border-radius: var(--r-chip);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--fill);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -1190,7 +1294,7 @@ body.drawer-open .drawer {
 
 .lib__item:hover {
   border-color: var(--edge-hi);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--fill-hi);
 }
 
 .lib__ava {
@@ -1198,7 +1302,7 @@ body.drawer-open .drawer {
   height: 52px;
   border-radius: 50%;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--fill-hi);
   display: grid;
   place-items: center;
   font-family: var(--display);
@@ -1241,7 +1345,7 @@ body.drawer-open .drawer {
 
 .lib__drop:hover {
   color: var(--bad);
-  background: rgba(255, 59, 78, 0.16);
+  background: color-mix(in srgb, var(--bad) 16%, transparent);
 }
 
 .sheet--narrow {
@@ -1261,7 +1365,7 @@ body.drawer-open .drawer {
 .btn {
   appearance: none;
   border: 1px solid var(--edge-hi);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill);
   color: var(--chalk);
   padding: 10px 16px;
   border-radius: var(--r-chip);
@@ -1271,7 +1375,7 @@ body.drawer-open .drawer {
 }
 
 .btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.11);
+  background: var(--fill-hi);
 }
 
 /* `.chip` has had this since the undo button existed; `.btn` never did, so a
@@ -1293,12 +1397,12 @@ body.drawer-open .drawer {
 }
 
 .btn--danger {
-  border-color: rgba(255, 59, 78, 0.4);
+  border-color: color-mix(in srgb, var(--bad) 45%, transparent);
   color: var(--bad);
 }
 
 .btn--danger:hover {
-  background: rgba(255, 59, 78, 0.14);
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
 }
 
 .btn--ghost {
@@ -1345,7 +1449,7 @@ kbd {
   border-bottom-width: 2px;
   border-radius: 4px;
   color: var(--chalk);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill);
 }
 
 /* ── player sheet ──────────────────────────────────────── */
@@ -1393,8 +1497,8 @@ kbd {
   height: var(--crop-box);
   border-radius: 50%;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.04);
-  box-shadow: 0 0 0 1px var(--edge-hi), 0 0 0 7px rgba(255, 255, 255, 0.03);
+  background: var(--fill);
+  box-shadow: 0 0 0 1px var(--edge-hi), 0 0 0 7px var(--fill);
   touch-action: none;
   cursor: grab;
 }
@@ -1445,7 +1549,7 @@ code {
   font-size: 0.95em;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--fill-hi);
   color: var(--chalk);
 }
 
@@ -1459,7 +1563,7 @@ code {
   appearance: none;
   height: 4px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--fill-hi);
   cursor: pointer;
 }
 
@@ -1553,7 +1657,7 @@ code {
   overflow-y: auto;
   border: 1px solid var(--hair);
   border-radius: var(--r-card);
-  background: rgba(0, 0, 0, 0.22);
+  background: var(--well);
   padding: 1px;
 }
 
@@ -1573,7 +1677,7 @@ code {
 }
 
 .logrow:nth-child(even of .logrow) {
-  background: rgba(255, 255, 255, 0.022);
+  background: var(--stripe);
 }
 
 /* Stays put while the list scrolls: fifty rows down, "which column was the
@@ -1988,7 +2092,7 @@ body.solo .group[data-team] {
   padding: 4px;
   border: 1px solid var(--edge);
   border-radius: var(--r-chip);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--fill);
 }
 
 .segmented button {
@@ -2050,13 +2154,17 @@ body.on-home .vignette {
   display: none;
 }
 
-/* Two slow lights in the current theme's team colours, so the page is
-   already wearing the show before a single board exists. */
+/* Paper, with two slow lights that are the app's own and not a show's. This
+   page used to be painted in the team colours of whichever theme the picker
+   sat on, which meant the front door changed colour every time somebody
+   looked at a different board — and read as part of the broadcast rather
+   than as the tool that builds it. */
 body.on-home {
   background:
-    radial-gradient(1100px 620px at 12% -12%, color-mix(in srgb, var(--a) 11%, transparent), transparent 62%),
-    radial-gradient(900px 520px at 88% -6%, color-mix(in srgb, var(--b) 11%, transparent), transparent 62%),
-    var(--void);
+    radial-gradient(1100px 620px at 12% -12%, rgba(29, 78, 216, 0.06), transparent 62%),
+    radial-gradient(900px 520px at 88% -6%, rgba(192, 57, 43, 0.05), transparent 62%),
+    var(--ui-page);
+  color: #111827;
   overflow-y: auto;
 }
 
@@ -2151,7 +2259,7 @@ body.on-home {
 
 .home__make input[type='text'],
 .home__make select {
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--well);
   border: 1px solid var(--edge);
   border-radius: calc(var(--r-card) - 2px);
   color: var(--chalk);
@@ -2360,6 +2468,19 @@ body.home-locked .bcard__del {
   }
 }
 
+/* The look, shown rather than worn: two territories with the accent down the
+   seam, sunk in the black that look would put behind them. The same picture
+   the tiles in the drawer draw, which is the point — one look, one likeness,
+   wherever you are standing when you choose it. */
+.lookbar {
+  width: 58px;
+  align-self: stretch;
+  min-height: 38px;
+  flex: none;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--edge);
+}
+
 /* ══════════════════════════════════════════════════════════
    The look
    ─────────────────────────────────────────────────────────
@@ -2382,7 +2503,7 @@ body.home-locked .bcard__del {
   flex-direction: column;
   gap: 8px;
   padding: 8px 8px 10px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--fill);
   border: 1px solid var(--edge);
   border-radius: calc(var(--r-card) - 2px);
   color: var(--mute);

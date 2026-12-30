@@ -28,6 +28,9 @@
           <option value="">เริ่มจากกระดานเปล่า</option>
         </select>
         <select id="homeLook" aria-label="หน้าตาของกระดาน"></select>
+        <!-- The page used to preview a look by wearing it. It no longer does,
+             so the look needs somewhere of its own to be seen. -->
+        <span class="lookbar" id="homeSwatch" aria-hidden="true"></span>
         <button class="btn btn--solid" id="homeCreate">สร้างกระดาน</button>
         <p class="home__note">พิมพ์ชื่อได้เลย พอกดสร้างจะขอรหัสทีมงานก่อน เพราะกระดานขึ้นไปให้ทุกเครื่องเห็น</p>
       </div>
@@ -42,9 +45,17 @@
       <p class="home__say" id="homeSay"></p>
     </section>
 
-    <main class="board" id="board">
+    <!-- hidden until the router says which of the two pages this is. Without
+         it the browser painted the board first, so every visit to the front
+         door opened with a flash of a scoreboard nobody asked for. -->
+    <main class="board" id="board" hidden>
       <header class="rail">
         <div class="rail__left">
+          <!-- An anchor, not a button: the studio screen runs full-screen with
+               no browser chrome, so this was the only way back to the list
+               short of typing a URL. Being a real link also means ⌘-click
+               opens the list beside the board instead of leaving it. -->
+          <a class="chip chip--back" href="/" title="กลับไปหน้ารายการกระดาน">กระดานทั้งหมด</a>
           <button class="onair" id="cleanBtn" aria-pressed="false" title="ซ่อนแผงควบคุมสำหรับกล้อง (H)">
             <i></i>ON AIR
           </button>
@@ -70,13 +81,13 @@
 
       <section class="scores">
         <article class="team team--a" data-team="a">
-          <h2 class="team__name" id="nameA">ทีมสายฟ้า</h2>
+          <h2 class="team__name" id="nameA">ทีมชาวบ้าน</h2>
           <div class="team__score" id="scoreA">0</div>
           <p class="team__state" id="stateA"></p>
         </article>
 
         <article class="team team--b" data-team="b">
-          <h2 class="team__name" id="nameB">ทีมพายุ</h2>
+          <h2 class="team__name" id="nameB">ทีมศิลปิน</h2>
           <div class="team__score" id="scoreB">0</div>
           <p class="team__state" id="stateB"></p>
         </article>

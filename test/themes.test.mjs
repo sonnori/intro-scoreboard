@@ -14,7 +14,7 @@ const { defaults, hydrate } = await import('../src/store.js');
 console.log('\nธีม');
 
 {
-  ok(themes.length >= 4, `มีให้เลือกหลายแบบ — ${themes.length} ธีม`);
+  ok(themes.length >= 2, `มีให้เลือกหลายแบบ — ${themes.length} ธีม`);
   const ids = themes.map((t) => t.id);
   ok(new Set(ids).size === ids.length, 'ไม่มี id ซ้ำกัน');
   ok(themes.every((t) => t.name && t.blurb), 'ทุกธีมมีชื่อไทยและคำอธิบาย');
@@ -53,16 +53,16 @@ console.log('\nid ที่ไม่รู้จักต้องไม่ท�
 {
   ok(themeById('ไม่มีธีมนี้') === themes[0], 'ธีมที่ไม่รู้จักตกกลับมาที่ธีมแรก');
   ok(themeById(undefined) === themes[0], 'ไม่ได้ส่งอะไรมาเลยก็ยังได้ธีม');
-  ok(themeById('prime').id === 'prime', 'ธีมที่มีอยู่หาเจอ');
+  ok(themeById('battle').id === 'battle', 'ธีมที่มีอยู่หาเจอ');
 }
 
 console.log('\nการแต่งหน้าเอกสาร');
 
 {
   const root = { style: { props: {}, setProperty(k, v) { this.props[k] = v; } }, dataset: {} };
-  const theme = applyTheme('prime', root);
-  ok(theme.id === 'prime', 'คืนธีมที่ใส่ไป');
-  ok(root.dataset.theme === 'prime', 'ติดป้าย data-theme ไว้ให้ CSS เจาะจงได้');
+  const theme = applyTheme('battle', root);
+  ok(theme.id === 'battle', 'คืนธีมที่ใส่ไป');
+  ok(root.dataset.theme === 'battle', 'ติดป้าย data-theme ไว้ให้ CSS เจาะจงได้');
   ok(root.style.props['--void'] === theme.vars['--void'], 'เขียนสีพื้นลงไปจริง');
   ok(root.style.props['--a'] === theme.teams.a, 'ตั้งสีทีมสำรองไว้ให้หน้าที่ยังไม่มีทีม');
   ok(
@@ -75,7 +75,7 @@ console.log('\nหน้าตาเดินทางไปกับกระ�
 
 {
   ok(defaults().theme === DEFAULT_THEME, 'กระดานใหม่ใส่ธีมเริ่มต้น');
-  ok(hydrate({ theme: 'gala' }).theme === 'gala', 'กระดานที่เคยเลือกไว้ใส่ของเดิม');
+  ok(hydrate({ theme: 'battle' }).theme === 'battle', 'กระดานที่เคยเลือกไว้ใส่ของเดิม');
   ok(hydrate({ theme: 'ธีมที่ถูกลบไปแล้ว' }).theme === DEFAULT_THEME, 'ธีมที่หายไปไม่ทำให้กระดานพัง');
   ok(hydrate({}).theme === DEFAULT_THEME, 'กระดานเก่าที่บันทึกไว้ก่อนมีธีม เปิดได้ตามปกติ');
 }

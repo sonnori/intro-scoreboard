@@ -9,7 +9,6 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "app": "SINGLE_FILE=1 vite build && node scripts/bundle.mjs && node scripts/make-app.mjs && vite build",
     "preview": "vite preview",
     "photos": "node scripts/fit-photos.mjs",
     "test": "node test/play.test.mjs && node test/log.test.mjs && node test/import.test.mjs && node test/themes.test.mjs",

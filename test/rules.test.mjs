@@ -66,6 +66,20 @@ const unverified = env.authenticatedContext('u-unv', {
   email: 'crew@example.com',
   email_verified: false,
 }).firestore();
+// How the crew actually arrive: one shared account, signed in with the code.
+// An address that is not a mailbox can never be verified, so the rule has to
+// accept the password itself as the proof — and must still refuse the same
+// address arriving unverified through an OAuth provider.
+const withCode = env.authenticatedContext('u-code', {
+  email: 'crew@example.com',
+  email_verified: false,
+  firebase: { sign_in_provider: 'password' },
+}).firestore();
+const outsiderCode = env.authenticatedContext('u-out', {
+  email: 'nobody@example.com',
+  email_verified: false,
+  firebase: { sign_in_provider: 'password' },
+}).firestore();
 
 console.log('\nจอในสตูดิโอ (ไม่ได้ login)');
 await check('อ่านกระดานได้', assertSucceeds(getDoc(doc(guest, 'boards', 'b1'))));
@@ -112,6 +126,22 @@ console.log('\nอีเมลที่ยังไม่ยืนยัน แ�
 await check(
   'แก้กระดานไม่ได้',
   assertFails(setDoc(doc(unverified, 'boards', 'b1'), { name: 'แฮก' })),
+);
+
+console.log('\nเข้าด้วยรหัสทีมงาน (บัญชีกลาง รหัสผ่านคือรหัสที่พิมพ์)');
+await check(
+  'แก้กระดานได้ แม้อีเมลจะยืนยันไม่ได้ เพราะรหัสคือหลักฐาน',
+  assertSucceeds(setDoc(doc(withCode, 'boards', 'b1'), { name: 'เทป 2' })),
+);
+await check(
+  'สร้างกระดานได้',
+  assertSucceeds(setDoc(doc(withCode, 'boards', 'b2'), { name: 'เทป 3' })),
+);
+await check('เขียนรูปได้', assertSucceeds(setDoc(doc(withCode, 'people', 'c1', 'photos', 'face'), { data: 'z' })));
+await check('เขียนรายชื่อทีมงานไม่ได้', assertFails(setDoc(doc(withCode, 'allowlist', 'x@y.z'), { a: 1 })));
+await check(
+  'บัญชีรหัสผ่านที่ไม่อยู่ในรายชื่อ ก็ยังแก้ไม่ได้',
+  assertFails(setDoc(doc(outsiderCode, 'boards', 'b1'), { name: 'แฮก' })),
 );
 
 console.log('\nคลังคนกับพรีเซ็ต ซึ่งมีรูปเหมือนกระดาน');

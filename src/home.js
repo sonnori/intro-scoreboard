@@ -6,7 +6,8 @@
  * Which is why this page never shows a score: there is no single score to
  * show, and inventing one would be a lie about where the numbers live.
  */
-import { api, login, logout, onAccessChange } from './api.js';
+import { api, logout, onAccessChange } from './api.js';
+import { unlock } from './gate.js';
 import { applyTheme, themes, DEFAULT_THEME } from './themes.js';
 import {
   createBoard,
@@ -120,20 +121,23 @@ function draw(boards) {
 
 function applyAccess() {
   const on = api.authed;
-  // Nothing here is disabled while signed out. Typing a name and picking a
-  // preset touch no database, and a dead text box next to a placeholder that
-  // invites typing reads as a broken page, not as a locked one. The sign-in
-  // happens at the moment it is actually needed — on create.
-  $('homeAuth').textContent = on ? 'ออกจากระบบ' : 'เข้าสู่ระบบ';
+  // Nothing here is disabled while locked. Typing a name and picking a preset
+  // touch no database, and a dead text box next to a placeholder that invites
+  // typing reads as a broken page, not as a locked one. The code is asked for
+  // at the moment it is actually needed — on create.
+  $('homeAuth').textContent = on ? 'ล็อก' : 'ปลดล็อก';
 
+  // The account behind the code is one shared login, so naming it tells
+  // nobody anything; what the crew want to know is whether this laptop can
+  // change things right now.
   const who = $('homeEmail');
-  who.hidden = !api.email;
-  who.textContent = api.email;
-  who.className = api.authed ? '' : 'home__who--out';
+  who.hidden = !on;
+  who.textContent = 'ปลดล็อกแล้ว';
+  who.className = '';
 
   document.body.classList.toggle('home-locked', !on);
-  if (api.strangerEmail) {
-    say(`${api.strangerEmail} เข้าสู่ระบบแล้ว แต่ยังไม่อยู่ในรายชื่อที่แก้กระดานได้ — ให้คนที่ดูแลโปรเจกต์เพิ่มอีเมลนี้ให้`, 'bad');
+  if (api.notListed) {
+    say('รหัสถูก แต่บัญชีกลางยังไม่อยู่ใน allowlist — ต้องเพิ่มที่ Firebase Console ก่อนถึงจะแก้กระดานได้', 'bad');
   }
 }
 
@@ -142,11 +146,10 @@ async function create() {
   if (!name) return say('ตั้งชื่อกระดานก่อน', 'bad');
   const from = presets.find((p) => p.id === $('homeFrom').value);
   try {
-    // Sign in only now, with the name already typed, so the trip through
-    // Google costs nothing: we come straight back and create the board.
+    // Ask only now, with the name already typed, so the code costs nothing:
+    // they type it and we come straight back and create the board.
     if (!api.authed) {
-      say('ขอเข้าสู่ระบบก่อนนะ…');
-      await login();
+      if (!(await unlock())) return say('');
       applyAccess();
     }
     const id = await createBoard(name, from || null, $('homeLook').value);
@@ -196,8 +199,7 @@ async function bringIn(file) {
 
   try {
     if (!api.authed) {
-      say('ขอเข้าสู่ระบบก่อนนะ…');
-      await login();
+      if (!(await unlock())) return say('');
       applyAccess();
     }
     say('กำลังนำเข้า…');
@@ -278,9 +280,12 @@ export async function startHome() {
   });
   $('homeAuth').onclick = async () => {
     try {
-      if (api.authed) await logout();
-      else await login();
-      say('');
+      if (api.authed) {
+        await logout();
+        say('');
+      } else if (await unlock()) {
+        say('');
+      }
     } catch (err) {
       say(err.message, 'bad');
     }

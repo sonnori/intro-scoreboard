@@ -40,17 +40,23 @@ export function blankPlay() {
  *
  * Runs on save, where a failure is already survivable, so a browser that
  * refuses to enumerate storage just means no pruning rather than a lost score.
+ *
+ * The board being written is exempt whatever the clock says. Two tabs on two
+ * boards can both save inside one millisecond, and a tie on `updatedAt` leaves
+ * the sort holding them in storage's enumeration order — which is no order at
+ * all, and could pick the board that is on air to delete. Of everything this
+ * app keeps, a half-played score is the piece with no copy anywhere.
  */
-function prune() {
+function prune(keep) {
   try {
     const mine = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key?.startsWith(PREFIX)) mine.push([key, read(key, {}).updatedAt || 0]);
+      if (key?.startsWith(PREFIX) && key !== keep) mine.push([key, read(key, {}).updatedAt || 0]);
     }
-    if (mine.length <= KEEP) return;
+    if (mine.length < KEEP) return;
     mine.sort((a, b) => b[1] - a[1]);
-    for (const [key] of mine.slice(KEEP)) localStorage.removeItem(key);
+    for (const [key] of mine.slice(KEEP - 1)) localStorage.removeItem(key);
   } catch {
     /* nothing here is worth failing a save over */
   }
@@ -62,7 +68,7 @@ export function savePlay(boardId, play) {
   const next = { ...play, updatedAt: Date.now() };
   try {
     localStorage.setItem(KEY(boardId), JSON.stringify(next));
-    prune();
+    prune(KEY(boardId));
   } catch {
     // Out of quota, or storage disabled. The match keeps running from memory —
     // refusing to score because a cache is full would be the worse failure.

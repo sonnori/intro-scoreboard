@@ -39,6 +39,8 @@ const floorFrag = /* glsl */ `
   uniform float uPool;       // theme: how much light pools on the floor
   uniform float uWarm;       // theme: 0 cold neon … 1 warm stage light
   uniform float uSeamGain;   // theme: how hard the filament burns
+  uniform vec3  uTurf;       // theme: a ground colour of its own — grass, boards, ice
+  uniform float uTurfMix;    // theme: 0 the floor is pure team colour, 1 pure ground
   uniform vec4  uRipples[${MAX_RIPPLES}];  // x, z, birth, side
   varying vec2 vXZ;
 
@@ -61,6 +63,7 @@ const floorFrag = /* glsl */ `
     // territory: everything left of the seam belongs to A
     float side = smoothstep(1.6, -1.6, p.x - uSeam);
     vec3 tint  = mix(uColorB * uEnergyB, uColorA * uEnergyA, side);
+    tint = mix(tint, uTurf * mix(uEnergyB, uEnergyA, side), uTurfMix);
 
     // light pools rather than a flat wash, so the floor has a centre of gravity
     float pool = (exp(-abs(p.x - uSeam) * 0.045) * 0.30
@@ -209,6 +212,8 @@ export function createArena(canvas) {
       uPool: { value: 1 },
       uWarm: { value: 0 },
       uSeamGain: { value: 1 },
+      uTurf: { value: new THREE.Color('#ffffff') },
+      uTurfMix: { value: 0 },
       uRipples: { value: ripples },
     },
     fog: false,
@@ -406,6 +411,8 @@ export function createArena(canvas) {
       floorMat.uniforms.uPool.value = stage.pool;
       floorMat.uniforms.uWarm.value = stage.warm;
       floorMat.uniforms.uSeamGain.value = stage.seamGain;
+      floorMat.uniforms.uTurf.value.set(stage.turf);
+      floorMat.uniforms.uTurfMix.value = stage.turfMix;
       dustMat.uniforms.uAmp.value = stage.dust;
 
       bloom.strength = stage.bloom.strength;

@@ -9,19 +9,20 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "app": "SINGLE_FILE=1 vite build && node scripts/bundle.mjs && node scripts/make-app.mjs && vite build",
-    "serve": "node server/index.mjs",
-    "start": "vite build && node server/index.mjs",
     "preview": "vite preview",
     "photos": "node scripts/fit-photos.mjs",
-    "test": "node test/router.test.mjs && node test/migrate.test.mjs && node test/boards.test.mjs && node test/play.test.mjs && node test/import.test.mjs && node test/themes.test.mjs",
+    "test": "node test/play.test.mjs && node test/log.test.mjs && node test/import.test.mjs && node test/themes.test.mjs",
     "test:rules": "firebase emulators:exec --only firestore \"node test/rules.test.mjs\"",
     "test:db": "firebase emulators:exec --only firestore,auth \"node test/db.test.mjs\"",
     "test:all": "npm test && npm run test:rules && npm run test:db"
   },
   "dependencies": {
     "@fontsource-variable/anuphan": "^5.3.0",
+    "@fontsource/bai-jamjuree": "^5.3.1",
     "@fontsource/chakra-petch": "^5.3.0",
+    "@fontsource/charm": "^5.3.1",
+    "@fontsource/kanit": "^5.3.1",
+    "@fontsource/noto-serif-thai": "^5.3.1",
     "firebase": "^13.5.1",
     "three": "^0.180.0"
   },

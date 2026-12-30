@@ -1,31 +1,33 @@
 import { defineConfig } from 'vite';
 
 /**
- * The shoot machine gets one file it can double-click, so the build inlines
- * everything — fonts included — and emits a classic IIFE instead of an ES
- * module. Module scripts are the one thing browsers refuse to run over
- * file://; a plain script runs there fine.
+ * One page, one bundle.
  *
- * `npm run app` finishes the job in scripts/bundle.mjs.
+ * The build emits a single classic script instead of ES modules with
+ * code-splitting. That shape comes from the days when this repo also produced
+ * a double-clickable `Scoreboard.html` — module scripts are the one thing
+ * browsers refuse to run over `file://`, a plain script runs there fine.
+ *
+ * That file is gone. The shape stays because it is what the deployed site has
+ * been built from all along, and reshaping the bundle is something to test
+ * against a taping rather than change in passing. It is also why the build
+ * warns about a chunk over 500 kB — the whole app, three.js included, is that
+ * one chunk.
+ *
+ * Asset names carry a content hash so a redeploy can never serve a cached
+ * photo or stylesheet left over from the previous taping.
  */
-// Only the standalone build swallows the photos as base64. A hosted build
-// keeps them as separate cached files instead of bloating the bundle.
-const standalone = process.env.SINGLE_FILE === '1';
-
 export default defineConfig({
   build: {
-    assetsInlineLimit: standalone ? 8 * 1024 * 1024 : 4096,
+    assetsInlineLimit: 4096,
     cssCodeSplit: false,
     modulePreload: { polyfill: false },
     rollupOptions: {
       output: {
         format: 'iife',
         inlineDynamicImports: true,
-        // Fixed names for the standalone build because scripts/bundle.mjs
-        // inlines them by name; content hashes for hosting so a redeploy can
-        // never serve a cached photo or stylesheet from the previous taping.
-        entryFileNames: standalone ? 'app.js' : 'assets/app-[hash].js',
-        assetFileNames: standalone ? 'app.[ext]' : 'assets/[name]-[hash][extname]',
+        entryFileNames: 'assets/app-[hash].js',
+        assetFileNames: 'assets/[name]-[hash][extname]',
       },
     },
   },

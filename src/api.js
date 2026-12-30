@@ -13,15 +13,20 @@
  *   that you resume a match on the machine you played it on, which is how a
  *   taping works anyway: one laptop, one HDMI cable, one screen.
  *
- * Reading a board needs no account at all — the studio display must never be
- * able to lock itself out. Changing one needs a Google sign-in on the crew
- * allowlist. See auth.js and firestore.rules.
+ *   The LOG — every tap, with the clock on it — sits beside the score, for
+ *   the same reason and on the same machine. See log.js.
+ *
+ * Reading a board needs nothing at all — the studio display must never be
+ * able to lock itself out. Changing one needs the crew code, which Firebase
+ * checks because it is the password of one shared account. See auth.js and
+ * firestore.rules.
  */
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from './firebase.js';
 import * as store from './db.js';
-import { signIn, signOut, watchUser } from './auth.js';
+import { explain, isListed, signIn, signOut, watchUser } from './auth.js';
 import { applyPlay, extractPlay, loadPlay, savePlay } from './play.js';
+import { appendEntry, blankLog, canUndo, clearLog, loadLog, saveLog, undoLast } from './log.js';
 
 const MIRROR = (id) => `scoreboard/board/${id}`;
 const HIDDEN_KEY = 'hiddenPhotos';
@@ -33,8 +38,12 @@ export const api = {
   degraded: false,
   boardId: null,
   email: '',
-  /** Signed in, but not on the crew list. The fix is to add this address. */
-  strangerEmail: '',
+  /**
+   * The code was right but the shared account is not on the allowlist. That
+   * is a console mistake, not a typo, and the two must not read the same or
+   * somebody retypes a correct code all afternoon.
+   */
+  notListed: false,
   /** The URL names a board that does not exist. */
   missing: false,
 };
@@ -75,7 +84,7 @@ const ready = new Promise((resolve) => {
 watchUser(({ user, allowed }) => {
   api.authed = Boolean(allowed);
   api.email = user?.email || '';
-  api.strangerEmail = user && !allowed ? user.email : '';
+  api.notListed = Boolean(user) && !allowed;
   if (!settled) {
     settled = true;
     firstAnswer();
@@ -119,6 +128,7 @@ export async function bootstrap(defaults) {
   if (board) localSet(MIRROR(id), board);
 
   const match = applyPlay(board || defaults(), loadPlay(id));
+  logbook = id ? loadLog(id) : blankLog();
 
   let presets = [];
   let cast = [];
@@ -186,6 +196,41 @@ export function saveMatch(match, scores = null) {
   }, 400);
 }
 
+/* ── the log ───────────────────────────────────────────── */
+
+/**
+ * The working copy of this board's log.
+ *
+ * Held here rather than handed to main.js so that callers never have to carry
+ * a board id around, exactly as `saveMatch` does not make them. Every change
+ * is written straight through; losing the last row to a tab closing is the
+ * one failure this record cannot afford.
+ */
+let logbook = blankLog();
+
+export const logEntries = () => logbook.entries;
+
+export function logAppend(entry) {
+  logbook = appendEntry(logbook, entry);
+  if (api.boardId) saveLog(api.boardId, logbook);
+  return logbook.entries;
+}
+
+/** Cancel the newest row the caller accepts, and say which it was. */
+export function logUndo(fits) {
+  const { log, entry } = undoLast(logbook, fits);
+  logbook = log;
+  if (entry && api.boardId) saveLog(api.boardId, logbook);
+  return entry;
+}
+
+export const logCanUndo = (fits) => canUndo(logbook, fits);
+
+export function logClear() {
+  logbook = blankLog();
+  if (api.boardId) clearLog(api.boardId);
+}
+
 /* ── live updates from other machines ──────────────────── */
 
 export function subscribe(handlers) {
@@ -214,20 +259,42 @@ export function subscribe(handlers) {
 
 /* ── control access ────────────────────────────────────── */
 
-export async function login() {
-  await signIn();
-  // watchUser resolves the allowlist check; wait for it to land so the caller
-  // can trust api.authed on the next line.
-  await new Promise((r) => setTimeout(r, 0));
-  if (!api.authed && api.strangerEmail) {
-    throw new Error(`${api.strangerEmail} ยังไม่อยู่ในรายชื่อที่แก้กระดานได้`);
+/**
+ * Unlock with the crew code.
+ *
+ * Throws with something worth reading on screen: `explain` turns Firebase's
+ * own error codes into a sentence, and a right code against a missing
+ * allowlist entry gets its own, because retyping will never fix that one.
+ */
+export async function login(code) {
+  let user;
+  try {
+    ({ user } = await signIn(code));
+  } catch (err) {
+    throw new Error(explain(err));
   }
-  return api.authed;
+  // Ask the allowlist here rather than waiting for the auth watcher to write
+  // the answer down. The watcher has a network round trip to make first, so
+  // anything this function waits for it is a race — and the way that race
+  // loses is by telling somebody who typed the right code that the console
+  // is set up wrong. The watcher still runs and still agrees; it is just no
+  // longer what the screen is waiting on.
+  const allowed = await isListed(user.email);
+  api.authed = allowed;
+  api.email = user.email || '';
+  api.notListed = !allowed;
+  if (!allowed) {
+    throw new Error(
+      'รหัสถูก แต่บัญชีกลางยังไม่อยู่ในรายชื่อที่แก้กระดานได้ — ต้องเพิ่มใน allowlist ที่ Firebase Console',
+    );
+  }
+  return true;
 }
 
 export async function logout() {
   await signOut();
   api.authed = false;
+  api.notListed = false;
 }
 
 /* ── the player database ───────────────────────────────── */

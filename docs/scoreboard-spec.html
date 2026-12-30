@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สเปกกระดานคะแนนยืดหยุ่น</title>
+<meta name="claude:search" content="เอกสารออกแบบกระดานให้คะแนน (scoreboard) ที่ยืดหยุ่นพอใช้ได้กับรายการถ่ายทำหลายแบบ แยกสถานการณ์การให้คะแนนเป็น 7 แกน เสนอโครงข้อมูลแบบ event log กับกติกาที่เก็บเป็นข้อมูล พร้อมแผนลงมือเป็นขั้น ผู้อ่านจะได้แผนภาพ SVG อธิบายโครงสร้าง ตัวอย่างไฟล์กติกา และรายการสิ่งที่ไม่ควรสร้าง เอกสารเป็นภาษาไทย แนวสเปกงานโปรดักชัน">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* โครง: คอลัมน์อ่านแคบ เลขหัวข้ออยู่ริมซ้าย ภาพประกอบกว้างกว่าตัวอักษรได้ */
+:root {
+  color-scheme: light;
+  --paper: #f3f4f2;
+  --card: #ffffff;
+  --wash: #eaece8;
+  --ink: #15181d;
+  --muted: #636a73;
+  --rule: #d9ddd9;
+  --tally: #c01f27;
+  --cool: #2a52c0;
+  --display: 'Bai Jamjuree', system-ui, sans-serif;
+  --body: 'IBM Plex Sans Thai', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', 'IBM Plex Sans Thai', ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0f1114;
+    --card: #171a1e;
+    --wash: #1c2026;
+    --ink: #e7e9ec;
+    --muted: #949aa4;
+    --rule: #272b31;
+    --tally: #ff5157;
+    --cool: #7aa2ff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0f1114;
+  --card: #171a1e;
+  --wash: #1c2026;
+  --ink: #e7e9ec;
+  --muted: #949aa4;
+  --rule: #272b31;
+  --tally: #ff5157;
+  --cool: #7aa2ff;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 16.5px;
+  line-height: 1.78;
+  -webkit-font-smoothing: antialiased;
+}
+.page { max-width: 1080px; margin: 0 auto; padding: 0 20px 100px; }
+
+/* หัวเอกสาร */
+header.doc {
+  padding: 60px 0 34px;
+  border-bottom: 2px solid var(--ink);
+  margin-bottom: 8px;
+}
+.slug {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tally);
+  margin: 0 0 14px;
+}
+h1 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(30px, 5vw, 48px);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  margin: 0 0 16px;
+  text-wrap: balance;
+  max-width: 17ch;
+}
+.standfirst {
+  max-width: 62ch;
+  font-size: 17.5px;
+  color: var(--muted);
+  margin: 0 0 24px;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.meta b { color: var(--ink); font-weight: 500; }
+
+/* หัวข้อ */
+section { padding-top: 46px; }
+h2 {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: clamp(21px, 2.6vw, 27px);
+  line-height: 1.3;
+  margin: 0 0 6px;
+  text-wrap: balance;
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+}
+h2 .n {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--tally);
+  flex: none;
+  width: 2.4em;
+  font-variant-numeric: tabular-nums;
+}
+h3 {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 17.5px;
+  margin: 30px 0 4px;
+  text-wrap: balance;
+}
+.body { max-width: 68ch; margin-left: 0; }
+@media (min-width: 900px) { .body { margin-left: calc(2.4em + 14px); } }
+p { margin: 0 0 15px; }
+.lede { font-size: 17.5px; }
+strong { font-weight: 600; }
+em { font-style: normal; background: var(--wash); padding: 0 4px; border-radius: 3px; }
+a { color: var(--cool); text-underline-offset: 3px; }
+
+ul, ol { margin: 0 0 16px; padding-left: 1.3em; }
+li { margin-bottom: 7px; }
+li::marker { color: var(--muted); }
+
+.axes { list-style: none; padding: 0; margin: 0 0 18px; }
+.axes li {
+  display: grid;
+  grid-template-columns: 11.5ch 1fr;
+  gap: 4px 16px;
+  padding: 11px 0;
+  border-top: 1px solid var(--rule);
+  margin: 0;
+}
+.axes li:last-child { border-bottom: 1px solid var(--rule); }
+.axes b { font-weight: 600; font-family: var(--display); }
+.axes span { color: var(--muted); font-size: 15.5px; }
+@media (max-width: 560px) { .axes li { grid-template-columns: 1fr; } }
+
+figure {
+  margin: 30px 0 34px;
+  max-width: 100%;
+}
+figure .frame {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 20px 18px 14px;
+  overflow-x: auto;
+}
+figure svg { display: block; max-width: 100%; height: auto; min-width: 560px; }
+figcaption {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 11px;
+  max-width: 72ch;
+  line-height: 1.65;
+}
+.halo text { stroke: var(--card); stroke-width: 3.4px; paint-order: stroke; stroke-linejoin: round; }
+
+figcaption b {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tally);
+  margin-right: 8px;
+  font-weight: 500;
+}
+
+pre {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--cool);
+  border-radius: 3px;
+  padding: 15px 17px;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 12.8px;
+  line-height: 1.65;
+  margin: 8px 0 20px;
+  tab-size: 2;
+}
+code { font-family: var(--mono); font-size: 0.9em; background: var(--wash); padding: 1px 5px; border-radius: 3px; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.cmt { color: var(--muted); }
+.key { color: var(--cool); }
+
+.tablewrap { overflow-x: auto; margin: 10px 0 22px; }
+table { border-collapse: collapse; width: 100%; min-width: 580px; font-size: 15px; }
+th, td { text-align: left; padding: 11px 14px 11px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 500;
+  border-bottom: 1px solid var(--ink);
+}
+td.stage { font-family: var(--display); font-weight: 600; white-space: nowrap; padding-right: 20px; }
+td.size { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; }
+tr.done td { color: var(--muted); }
+tr.done td.stage { color: var(--muted); }
+
+.callout {
+  border-left: 3px solid var(--tally);
+  background: var(--card);
+  padding: 15px 18px;
+  margin: 22px 0;
+  border-radius: 0 4px 4px 0;
+}
+.callout p:last-child { margin-bottom: 0; }
+.callout .lbl {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tally);
+  display: block;
+  margin-bottom: 5px;
+}
+
+.no { list-style: none; padding: 0; }
+.no li {
+  border-top: 1px solid var(--rule);
+  padding: 13px 0 13px 30px;
+  position: relative;
+  margin: 0;
+}
+.no li:last-child { border-bottom: 1px solid var(--rule); }
+.no li::before {
+  content: "✕";
+  position: absolute;
+  left: 0;
+  top: 13px;
+  color: var(--tally);
+  font-size: 14px;
+}
+.no b { font-family: var(--display); font-weight: 600; display: block; }
+.no span { color: var(--muted); font-size: 15.5px; }
+
+.src { font-size: 14px; color: var(--muted); }
+.src li { margin-bottom: 9px; }
+
+footer.doc {
+  margin-top: 64px;
+  padding-top: 20px;
+  border-top: 2px solid var(--ink);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+:focus-visible { outline: 2px solid var(--cool); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="doc">
+  <p class="slug">เอกสารออกแบบ · เสนอเพื่อพิจารณา</p>
+  <h1>กระดานคะแนนที่ยืดหยุ่นจริง</h1>
+  <p class="standfirst">สเปกสำหรับขยาย Scoreboard ให้รับงานถ่ายทำได้หลายรูปแบบ โดยที่คนคุมยังกดแต้มได้ภายในสามวินาที</p>
+  <div class="meta">
+    <span>วันที่ <b>30 ธันวาคม 2026</b></span>
+    <span>สถานะ <b>ร่าง รอ Po ตัดสิน</b></span>
+    <span>ขอบเขต <b>สถาปัตยกรรม ไม่ใช่หน้าตา</b></span>
+  </div>
+</header>
+
+<section>
+  <h2><span class="n">01</span>คำถามที่แท้จริง</h2>
+  <div class="body">
+    <p class="lede">คำว่า "ยืดหยุ่น" สัญญาง่ายแต่ทำยาก และกับดักไม่ได้อยู่ที่ว่ารองรับอะไรได้บ้าง</p>
+    <p>แอปให้คะแนนที่ตั้งค่าได้ทุกอย่าง มักใช้งานจริงไม่ได้สักอย่าง เพราะกว่าจะเริ่มนับแต้มได้ต้องกรอกยี่สิบช่องก่อน ส่วนแอปที่กดง่ายที่สุดก็มักทำได้แค่ +1 กับ −1 แล้วพอเจอรายการที่มีกรรมการห้าคน หรือมีรอบโบนัสคูณสอง ก็จบ ต้องกลับไปใช้กระดาษ</p>
+    <p>เป้าหมายของเอกสารนี้จึงไม่ใช่ "รองรับให้ได้มากที่สุด" แต่คือ <strong>ครอบคลุมกว้าง โดยที่กรณีที่ใช้บ่อยที่สุดไม่ต้องตั้งค่าอะไรเลย</strong> ซึ่งเป็นปัญหาคนละข้อ และแก้ด้วยวิธีคนละแบบ</p>
+    <p>สิ่งที่ตามมาแบ่งเป็นสามส่วน คือแผนที่ของสถานการณ์ทั้งหมดที่กระดานคะแนนต้องเจอ โครงข้อมูลที่รองรับแผนที่นั้นได้โดยไม่ต้องเขียนโค้ดใหม่ทุกรายการ และลำดับการลงมือที่ทำให้ของใช้ได้ตั้งแต่ขั้นแรก</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">02</span>แผนที่ของสถานการณ์</h2>
+  <div class="body">
+    <p>ผมไล่ดูวิธีนับคะแนนของกีฬา เกมโชว์ การประกวด ควิซในผับ และห้องเรียน แล้วพบว่าทุกแบบอธิบายได้ด้วยเจ็ดแกนนี้ แกนแต่ละอันเป็นอิสระจากกัน เลือกค่าบนแกนหนึ่งไม่ได้บังคับค่าบนอีกแกน</p>
+    <ul class="axes">
+      <li><b>ผู้ถูกนับ</b><span>เดี่ยว · ทีม · ทีมที่ต้องเห็นแต้มรายคนด้วย · ผลงาน (เพลง จาน คลิป) และรายชื่อจะล็อกไว้ก่อนถ่าย หรือเพิ่มคนกลางเกมได้</span></li>
+      <li><b>หน่วยคะแนน</b><span>จำนวนเต็ม · ทศนิยมแบบยิมนาสติก 9.725 · เวลา (ซึ่งกลับด้าน น้อยกว่าคือดีกว่า) · อันดับ · เงิน</span></li>
+      <li><b>เหตุการณ์</b><span>บวกค่าคงที่ · บวกค่าที่คนคุมเลือก · หักแต้ม · ตั้งค่าตรง ๆ · แย่งแต้มจากอีกฝ่าย · เดิมพัน · รอบคูณสอง</span></li>
+      <li><b>โครงการแข่ง</b><span>ก้อนเดียวจบ · แบ่งเป็นรอบ · ซ้อนชั้นแบบเทนนิส · รอบคัดแล้วเข้าชิง · ข้ามเทปเป็นซีซั่น</span></li>
+      <li><b>เงื่อนไขชนะ</b><span>ถึงเป้าก่อน · สูงสุดเมื่อหมดเวลา · ต่ำสุดชนะ · เหลือรอดคนสุดท้าย · ถ่วงน้ำหนักหลายเกณฑ์ · ตัดคะแนนกรรมการสูงสุดต่ำสุดทิ้ง</span></li>
+      <li><b>เวลา</b><span>ไม่มีเลย · นับขึ้น · นับถอยหลังพร้อมหยุดได้ · จับเวลาต่อตา · ต่อเวลาพิเศษ</span></li>
+      <li><b>คนคุม</b><span>คนเดียว · คนคุมบวกกรรมการที่มีเครื่องของตัวเอง · ผู้เล่นกรอกเอง · อัตโนมัติจากออดหรือนาฬิกา</span></li>
+    </ul>
+  </div>
+
+  <figure>
+    <div class="frame">
+      <svg viewBox="0 0 980 566" role="img" aria-label="แผนภาพเจ็ดแกนของการให้คะแนน แต่ละแกนมีสี่ตัวเลือก มีเส้นสองเส้นลากผ่านตัวเลือกคนละชุด แสดงว่าเกมทายอินโทรกับรายการประกวดร้องเพลงเดินคนละเส้นทางบนแผนที่เดียวกัน">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <g font-family="'IBM Plex Sans Thai', sans-serif">
+
+          <!-- legend -->
+          <g transform="translate(190,22)">
+            <line x1="0" y1="0" x2="34" y2="0" stroke="#c01f27" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="17" cy="0" r="4.5" fill="#c01f27"/>
+            <text x="44" y="4" font-size="13" fill="currentColor">เกมทายอินโทร</text>
+            <line x1="200" y1="0" x2="234" y2="0" stroke="#2a52c0" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 4"/>
+            <circle cx="217" cy="0" r="4.5" fill="#2a52c0"/>
+            <text x="244" y="4" font-size="13" fill="currentColor">ประกวดร้องเพลง มีกรรมการ 5 คน</text>
+          </g>
+
+          <!-- axes -->
+          <g stroke="currentColor" opacity="0.26">
+            <line x1="190" y1="94" x2="940" y2="94"/>
+            <line x1="190" y1="164" x2="940" y2="164"/>
+            <line x1="190" y1="234" x2="940" y2="234"/>
+            <line x1="190" y1="304" x2="940" y2="304"/>
+            <line x1="190" y1="374" x2="940" y2="374"/>
+            <line x1="190" y1="444" x2="940" y2="444"/>
+            <line x1="190" y1="514" x2="940" y2="514"/>
+          </g>
+          <g fill="currentColor" opacity="0.3">
+            <circle cx="250" cy="94" r="3.5"/><circle cx="465" cy="94" r="3.5"/><circle cx="680" cy="94" r="3.5"/><circle cx="895" cy="94" r="3.5"/>
+            <circle cx="250" cy="164" r="3.5"/><circle cx="465" cy="164" r="3.5"/><circle cx="680" cy="164" r="3.5"/><circle cx="895" cy="164" r="3.5"/>
+            <circle cx="250" cy="234" r="3.5"/><circle cx="465" cy="234" r="3.5"/><circle cx="680" cy="234" r="3.5"/><circle cx="895" cy="234" r="3.5"/>
+            <circle cx="250" cy="304" r="3.5"/><circle cx="465" cy="304" r="3.5"/><circle cx="680" cy="304" r="3.5"/><circle cx="895" cy="304" r="3.5"/>
+            <circle cx="250" cy="374" r="3.5"/><circle cx="465" cy="374" r="3.5"/><circle cx="680" cy="374" r="3.5"/><circle cx="895" cy="374" r="3.5"/>
+            <circle cx="250" cy="444" r="3.5"/><circle cx="465" cy="444" r="3.5"/><circle cx="680" cy="444" r="3.5"/><circle cx="895" cy="444" r="3.5"/>
+            <circle cx="250" cy="514" r="3.5"/><circle cx="465" cy="514" r="3.5"/><circle cx="680" cy="514" r="3.5"/><circle cx="895" cy="514" r="3.5"/>
+          </g>
+
+          <!-- axis names -->
+          <g font-size="14.5" font-weight="600" text-anchor="end" fill="currentColor">
+            <text x="176" y="99">ผู้ถูกนับ</text>
+            <text x="176" y="169">หน่วยคะแนน</text>
+            <text x="176" y="239">เหตุการณ์</text>
+            <text x="176" y="309">โครงการแข่ง</text>
+            <text x="176" y="379">เงื่อนไขชนะ</text>
+            <text x="176" y="449">เวลา</text>
+            <text x="176" y="519">คนคุม</text>
+          </g>
+
+          <!-- option labels -->
+          <g class="halo" font-size="12.5" text-anchor="middle" fill="currentColor" opacity="0.72">
+            <text x="250" y="117">เดี่ยว</text><text x="465" y="117">ทีม</text><text x="680" y="117">ทีม + รายคน</text><text x="895" y="117">ผลงาน</text>
+            <text x="250" y="187">จำนวนเต็ม</text><text x="465" y="187">ทศนิยม</text><text x="680" y="187">เวลา</text><text x="895" y="187">อันดับ</text>
+            <text x="250" y="257">บวกค่าคงที่</text><text x="465" y="257">บวกค่าที่เลือก</text><text x="680" y="257">หักแต้ม</text><text x="895" y="257">แย่ง / เดิมพัน</text>
+            <text x="250" y="327">ก้อนเดียว</text><text x="465" y="327">เป็นรอบ</text><text x="680" y="327">ซ้อนชั้น</text><text x="895" y="327">คัด แล้วชิง</text>
+            <text x="250" y="397">ถึงเป้าก่อน</text><text x="465" y="397">สูงสุดเมื่อจบ</text><text x="680" y="397">ต่ำสุดชนะ</text><text x="895" y="397">ถ่วงน้ำหนัก</text>
+            <text x="250" y="467">ไม่มี</text><text x="465" y="467">นับขึ้น</text><text x="680" y="467">นับถอยหลัง</text><text x="895" y="467">ต่อตา</text>
+            <text x="250" y="537">คนเดียว</text><text x="465" y="537">+ กรรมการ</text><text x="680" y="537">ผู้เล่นกรอกเอง</text><text x="895" y="537">อัตโนมัติ</text>
+          </g>
+
+          <!-- path A -->
+          <polyline points="680,94 250,164 465,234 250,304 250,374 250,444 250,514"
+                    fill="none" stroke="#c01f27" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+          <g fill="#c01f27">
+            <circle cx="680" cy="94" r="6"/><circle cx="250" cy="164" r="6"/><circle cx="465" cy="234" r="6"/>
+            <circle cx="250" cy="304" r="6"/><circle cx="250" cy="374" r="6"/><circle cx="250" cy="444" r="6"/><circle cx="250" cy="514" r="6"/>
+          </g>
+
+          <!-- path B -->
+          <polyline points="895,94 465,164 465,234 465,304 895,374 250,444 465,514"
+                    fill="none" stroke="#2a52c0" stroke-width="3" stroke-dasharray="8 5" stroke-linejoin="round" stroke-linecap="round"/>
+          <g fill="#2a52c0">
+            <circle cx="895" cy="94" r="6"/><circle cx="465" cy="164" r="6"/><circle cx="465" cy="234" r="6"/>
+            <circle cx="465" cy="304" r="6"/><circle cx="895" cy="374" r="6"/><circle cx="250" cy="444" r="6"/><circle cx="465" cy="514" r="6"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>ภาพ 1</b>รายการหนึ่งคือเส้นทางหนึ่งที่ลากผ่านทุกแกน เส้นสองเส้นนี้ใช้กระดานคนละแบบสิ้นเชิง ทั้งที่อยู่บนแผนที่เดียวกัน เจ็ดแกน แกนละสี่ทาง คือ 16,384 เส้นทาง จึงเป็นไปไม่ได้ที่จะสร้างโหมดสำเร็จรูปไว้ให้ครบ ต้องให้เส้นทางเป็นสิ่งที่ประกอบเอาเองได้</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2><span class="n">03</span>ของที่ดูเยอะ แต่จริง ๆ ซ้ำกัน</h2>
+  <div class="body">
+    <p>ก่อนจะตกใจกับเลข 16,384 มีข้อสังเกตที่ทำให้งานเบาลงมาก กีฬาแร็กเกตเกือบทั้งหมด ดาร์ต สนุกเกอร์ วอลเลย์บอล และเกมทายอินโทรของเรา ใช้กติกาตัวเดียวกันหมด ต่างกันแค่ซ้อนกันกี่ชั้น</p>
+    <p>กติกาตัวนั้นคือ <strong>"ถึง N ก่อนชนะ และต้องห่างอย่างน้อย M"</strong> พอชนะชั้นล่างก็รีเซ็ตแล้วบวกหนึ่งให้ชั้นบน แค่นั้น</p>
+  </div>
+
+  <figure>
+    <div class="frame">
+      <svg viewBox="0 0 900 472" role="img" aria-label="แผนภาพแสดงกติกาเดียวคือถึงเอ็นก่อนและต้องห่างเอ็ม นำไปใช้ซ้อนหนึ่งชั้นเป็นเกมทายอินโทร สองชั้นเป็นแบดมินตัน และสามชั้นเป็นเทนนิส">
+        <defs>
+          <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <g font-family="'IBM Plex Sans Thai', sans-serif">
+          <rect x="300" y="14" width="300" height="52" rx="4" fill="none" stroke="#c01f27" stroke-width="2.5"/>
+          <text x="450" y="38" text-anchor="middle" font-size="15" font-weight="600" fill="#c01f27">ถึง N ก่อนชนะ ต้องห่าง M</text>
+          <text x="450" y="56" text-anchor="middle" font-size="12" fill="#c01f27" opacity="0.85">กติกาเดียว เขียนครั้งเดียว</text>
+
+          <g stroke="currentColor" opacity="0.4" fill="none" marker-end="url(#ar2)">
+            <path d="M400,70 L400,88 L150,88 L150,124"/>
+            <path d="M450,70 L450,124"/>
+            <path d="M500,70 L500,88 L750,88 L750,124"/>
+          </g>
+
+          <g font-size="13" text-anchor="middle" font-weight="600" fill="currentColor">
+            <text x="150" y="117">ใช้ 1 ชั้น</text>
+            <text x="450" y="117">ใช้ 2 ชั้น</text>
+            <text x="750" y="117">ใช้ 3 ชั้น</text>
+          </g>
+
+          <!-- col 1 -->
+          <g>
+            <rect x="34" y="132" width="232" height="54" rx="4" fill="none" stroke="currentColor" opacity="0.55"/>
+            <text x="150" y="155" text-anchor="middle" font-size="13.5" font-weight="600" fill="currentColor">แมตช์ · ถึง 15 ห่าง 2</text>
+            <text x="150" y="174" text-anchor="middle" font-size="12" fill="currentColor" opacity="0.6">เกมทายอินโทร</text>
+          </g>
+
+          <!-- col 2 -->
+          <g>
+            <rect x="334" y="132" width="232" height="54" rx="4" fill="none" stroke="currentColor" opacity="0.55"/>
+            <text x="450" y="155" text-anchor="middle" font-size="13.5" font-weight="600" fill="currentColor">เกม · ถึง 21 ห่าง 2</text>
+            <text x="450" y="174" text-anchor="middle" font-size="12" fill="currentColor" opacity="0.6">ตันที่ 30 ตัดสินแต้มเดียว</text>
+            <path d="M450,190 L450,214" stroke="currentColor" opacity="0.4" fill="none" marker-end="url(#ar2)"/>
+            <rect x="334" y="220" width="232" height="46" rx="4" fill="none" stroke="currentColor" opacity="0.55"/>
+            <text x="450" y="248" text-anchor="middle" font-size="13.5" font-weight="600" fill="currentColor">แมตช์ · ชนะ 2 เกมก่อน</text>
+            <text x="450" y="292" text-anchor="middle" font-size="12" fill="currentColor" opacity="0.6">แบดมินตัน</text>
+          </g>
+
+          <!-- col 3 -->
+          <g>
+            <rect x="634" y="132" width="232" height="46" rx="4" fill="none" stroke="currentColor" opacity="0.55"/>
+            <text x="750" y="160" text-anchor="middle" font-size="13.5" font-weight="600" fill="currentColor">เกม · ถึง 4 ห่าง 2</text>
+            <path d="M750,182 L750,206" stroke="currentColor" opacity="0.4" fill="none" marker-end="url(#ar2)"/>
+            <rect x="634" y="212" width="232" height="46" rx="4" fill="none" stroke="currentColor" opacity="0.55"/>
+            <text x="750" y="240" text-anchor="middle" font-size="13.5" font-weight="600" fill="currentColor">เซต · ถึง 6 เกม ห่าง 2</text>
+            <path d="M750,262 L750,286" stroke="currentColor" opacity="0.4" fill="none" marker-end="url(#ar2)"/>
+            <rect x="634" y="292" width="232" height="46" rx="4" fill="none" stroke="currentColor" opacity="0.55"/>
+            <text x="750" y="320" text-anchor="middle" font-size="13.5" font-weight="600" fill="currentColor">แมตช์ · ชนะ 2 เซตก่อน</text>
+            <text x="750" y="364" text-anchor="middle" font-size="12" fill="currentColor" opacity="0.6">เทนนิส</text>
+          </g>
+
+          <line x1="34" y1="404" x2="866" y2="404" stroke="currentColor" opacity="0.2"/>
+          <text x="34" y="432" font-size="13.5" fill="currentColor" opacity="0.75">กติกานี้ชั้นเดียวหรือสองชั้น ยังครอบ วอลเลย์บอล เทเบิลเทนนิส สควอช ดาร์ต สนุกเกอร์ และควิซส่วนใหญ่</text>
+          <text x="34" y="454" font-size="13.5" fill="currentColor" opacity="0.75">สิ่งที่มันครอบไม่ได้คือกีฬาที่ตัดสินด้วยนาฬิกา ซึ่งเป็นคนละแกนและต้องเขียนแยกจริง</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>ภาพ 2</b>เขียนกติกา "ถึง N ก่อน ห่าง M" ให้ดีครั้งเดียว แล้วให้มันซ้อนตัวเองได้ จะได้กีฬาทั้งตระกูลมาฟรี นี่คือเหตุผลที่โครงสร้างควรเป็นรายการของชั้น ไม่ใช่ฟิลด์ <code>target</code> ตัวเดียวอย่างที่เราทำอยู่วันนี้</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2><span class="n">04</span>หัวใจ: เก็บเหตุการณ์ ไม่ใช่เก็บตัวเลข</h2>
+  <div class="body">
+    <p class="lede">นี่คือข้อเสนอเดียวที่ถ้ารับไปอย่างเดียวก็คุ้มแล้ว</p>
+    <p>วันนี้กระดานเราเก็บ <em>คะแนนปัจจุบัน</em> ไว้ตรง ๆ คือตัวเลขในช่องของผู้เล่นแต่ละคน พอกดเพิ่มแต้มเราก็บวกตัวเลขนั้น ส่วนปุ่มเลิกทำเก็บรายการย้อนกลับไว้ในหน่วยความจำ ซึ่งหายทันทีที่รีเฟรช</p>
+    <p>ข้อเสนอคือกลับด้าน <strong>เก็บลำดับเหตุการณ์ไว้เป็นของจริง แล้วคำนวณคะแนนจากมันทุกครั้ง</strong> เหตุการณ์เพิ่มได้อย่างเดียว ไม่เคยแก้ของเก่า คะแนนไม่ถูกเก็บที่ไหนเลย มันคือผลลัพธ์ของการพับลำดับเหตุการณ์ด้วยกติกา</p>
+  </div>
+
+  <figure>
+    <div class="frame">
+      <svg viewBox="0 0 960 430" role="img" aria-label="แผนภาพการไหลของข้อมูล ลำดับเหตุการณ์ที่เพิ่มอย่างเดียวถูกพับด้วยไฟล์กติกา กลายเป็นคะแนนปัจจุบัน และแตกเป็นสี่ประโยชน์คือเลิกทำ ตรวจย้อนหลัง ส่งออก และเปลี่ยนกติกากลางเกม">
+        <defs>
+          <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <g font-family="'IBM Plex Sans Thai', sans-serif">
+
+          <text x="30" y="26" font-size="13" font-weight="600" fill="currentColor">บันทึกเหตุการณ์ · เพิ่มอย่างเดียว</text>
+          <rect x="30" y="38" width="286" height="214" rx="4" fill="none" stroke="currentColor" opacity="0.45"/>
+          <g font-family="'IBM Plex Mono','IBM Plex Sans Thai',monospace" font-size="11.5" fill="currentColor">
+            <text x="44" y="62" opacity="0.5">#41  19:03:52</text><text x="170" y="62">ทีม ก · นา · +1</text>
+            <text x="44" y="94" opacity="0.5">#42  19:04:11</text><text x="170" y="94">ทีม ข · เม่น · +2</text>
+            <text x="44" y="126" opacity="0.5">#43  19:04:19</text><text x="170" y="126" fill="#c01f27">ยกเลิก #42</text>
+            <text x="44" y="158" opacity="0.5">#44  19:04:33</text><text x="170" y="158">ทีม ข · ตูม · +2</text>
+            <text x="44" y="190" opacity="0.5">#45  19:05:02</text><text x="170" y="190">ทีม ก · กัน · −1</text>
+            <text x="44" y="222" opacity="0.5">#46  19:05:40</text><text x="170" y="222">ตั้งเอง · ทีม ก = 7</text>
+          </g>
+          <line x1="150" y1="46" x2="150" y2="244" stroke="currentColor" opacity="0.18"/>
+
+          <rect x="382" y="26" width="178" height="46" rx="4" fill="none" stroke="#2a52c0" stroke-width="2"/>
+          <text x="471" y="54" text-anchor="middle" font-size="13.5" font-weight="600" fill="#2a52c0">ไฟล์กติกา</text>
+          <path d="M471,74 L471,122" stroke="#2a52c0" opacity="0.6" fill="none" marker-end="url(#ar3)"/>
+
+          <path d="M318,145 L376,145" stroke="currentColor" opacity="0.5" fill="none" marker-end="url(#ar3)"/>
+          <rect x="382" y="124" width="178" height="56" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>
+          <text x="471" y="149" text-anchor="middle" font-size="13.5" font-weight="600" fill="currentColor">พับทั้งลำดับ</text>
+          <text x="471" y="168" text-anchor="middle" font-size="11.5" fill="currentColor" opacity="0.62">ฟังก์ชันบริสุทธิ์ ไม่เก็บสถานะ</text>
+
+          <path d="M566,152 L624,152" stroke="currentColor" opacity="0.5" fill="none" marker-end="url(#ar3)"/>
+          <rect x="630" y="100" width="300" height="104" rx="4" fill="none" stroke="currentColor" opacity="0.45"/>
+          <text x="646" y="124" font-size="13" font-weight="600" fill="currentColor">คะแนนปัจจุบัน</text>
+          <g font-size="13" fill="currentColor">
+            <text x="646" y="152">ทีม ก</text><text x="914" y="152" text-anchor="end" font-size="20" font-weight="600">7</text>
+            <text x="646" y="184">ทีม ข</text><text x="914" y="184" text-anchor="end" font-size="20" font-weight="600">2</text>
+          </g>
+          <text x="646" y="224" font-size="11.5" fill="currentColor" opacity="0.55">ไม่ถูกบันทึกที่ไหน คำนวณใหม่ทุกครั้ง</text>
+
+          <line x1="30" y1="286" x2="930" y2="286" stroke="currentColor" opacity="0.2"/>
+          <text x="30" y="312" font-size="13" font-weight="600" fill="currentColor">สิ่งที่ได้มาฟรีเพราะเก็บแบบนี้</text>
+
+          <g font-size="12.5" fill="currentColor">
+            <rect x="30" y="326" width="214" height="78" rx="4" fill="none" stroke="currentColor" opacity="0.3"/>
+            <text x="44" y="350" font-weight="600">เลิกทำ ไม่จำกัด</text>
+            <text x="44" y="370" opacity="0.7">เติมเหตุการณ์ยกเลิกเข้าไป</text>
+            <text x="44" y="388" opacity="0.7">ไม่ต้องลบของเก่า</text>
+
+            <rect x="260" y="326" width="214" height="78" rx="4" fill="none" stroke="currentColor" opacity="0.3"/>
+            <text x="274" y="350" font-weight="600">ตอบได้ว่าทำไมเป็น 7</text>
+            <text x="274" y="370" opacity="0.7">เถียงกันกลางกองถ่าย</text>
+            <text x="274" y="388" opacity="0.7">เปิดดูได้ว่าใครกดอะไร</text>
+
+            <rect x="490" y="326" width="214" height="78" rx="4" fill="none" stroke="#c01f27" stroke-width="1.6"/>
+            <text x="504" y="350" font-weight="600" fill="#c01f27">ส่งต่อห้องตัดต่อ</text>
+            <text x="504" y="370" opacity="0.78" fill="#c01f27">ทุกแต้มมีเวลากำกับ</text>
+            <text x="504" y="388" opacity="0.78" fill="#c01f27">ใช้หาจังหวะในไทม์ไลน์</text>
+
+            <rect x="720" y="326" width="210" height="78" rx="4" fill="none" stroke="currentColor" opacity="0.3"/>
+            <text x="734" y="350" font-weight="600">แก้กติกากลางเกม</text>
+            <text x="734" y="370" opacity="0.7">เปลี่ยนเป้าแล้วพับใหม่</text>
+            <text x="734" y="388" opacity="0.7">คะแนนตามทันที</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>ภาพ 3</b>คะแนนไม่ใช่ของที่เก็บ แต่เป็นของที่คำนวณ กล่องสีแดงคือข้อที่ผมคิดว่ามีค่ากับธุรกิจของคุณมากที่สุดและยังไม่มีใครทำ</figcaption>
+  </figure>
+
+  <div class="body">
+    <h3>กล่องสีแดงนั้นคืออะไร</h3>
+    <p>บริษัทคุณทำโพสต์เอง ถ้าทุกแต้มมีเวลาจริงติดอยู่ พอถ่ายจบคุณจะได้ไฟล์ที่บอกว่า "19:04:33 ทีมศิลปินได้ 2 แต้ม" ซึ่งคนตัดต่อเอาไปเทียบกับไทม์โค้ดของกล้องได้ทันที แทนที่จะต้องไล่ดูเทปสามชั่วโมงเพื่อหาจังหวะที่คะแนนพลิก</p>
+    <p>ถ้าเพิ่มปุ่มเดียวให้คนคุมกด "ตรงนี้ดี" ระหว่างถ่าย กระดานก็กลายเป็นเครื่องมาร์กจุดให้ห้องตัดต่อไปในตัว ต้นทุนแทบเป็นศูนย์เพราะโครงสร้างรองรับอยู่แล้ว</p>
+
+    <h3>หน้าตาของเหตุการณ์หนึ่งอัน</h3>
+<pre><code>{
+  "seq": 42,
+  "at": "2026-12-30T19:04:11+07:00",
+  "by": "op-1",              <span class="cmt">// ใครกด เผื่อมีคนคุมหลายคน</span>
+  "action": "เร็วสุด",        <span class="cmt">// ชื่อปุ่มตามที่กติกานิยามไว้</span>
+  "subject": "team-b",
+  "member": "p3",            <span class="cmt">// ว่างได้ ถ้าให้แต้มทั้งทีม</span>
+  "delta": 2,
+  "note": ""
+}</code></pre>
+    <p>การเลิกทำคือเหตุการณ์อีกอันที่ชี้กลับไปที่ <code>seq</code> เดิม ไม่ใช่การลบ ประวัติจึงไม่โกหก</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">05</span>กติกาคือข้อมูล ไม่ใช่โค้ด</h2>
+  <div class="body">
+    <p>ถ้ากติกาเป็นไฟล์ การเพิ่มรายการใหม่ก็ไม่ต้องแก้โค้ดและไม่ต้องดีพลอย preset คือไฟล์กติกาที่เซฟไว้ ส่วน "ตั้งเอง" คือการแก้ไฟล์นั้น ของสองอย่างนี้จะได้เป็นของชิ้นเดียวกัน ไม่ใช่สองระบบที่ต้องดูแลคู่กัน</p>
+    <p>ข้างล่างคือรายการสามแบบที่ต่างกันสุดขั้ว เขียนด้วยโครงเดียวกันทั้งหมด</p>
+
+    <h3>หนึ่ง · เกมทายอินโทร ที่เราทำอยู่</h3>
+<pre><code>{
+  <span class="key">"name"</span>: "เกมทายอินโทร",
+  <span class="key">"subjects"</span>: { "kind": "team", "count": 2, "members": true },
+  <span class="key">"unit"</span>:     { "type": "int", "floor": 0, "better": "high" },
+  <span class="key">"actions"</span>: [
+    { "key": "Q", "label": "ตอบถูก",   "op": "add",      "by": 1 },
+    { "key": "W", "label": "เร็วสุด",   "op": "add",      "by": 2 },
+    { "key": "E", "label": "ตอบผิด",   "op": "add",      "by": -1 },
+    { "key": "R", "label": "แย่งแต้ม", "op": "transfer", "by": 1 }
+  ],
+  <span class="key">"structure"</span>: { "kind": "flat" },
+  <span class="key">"resolve"</span>:   { "kind": "race", "target": 15, "margin": 2 },
+  <span class="key">"clock"</span>:     null
+}</code></pre>
+
+    <h3>สอง · เทนนิส เปลี่ยนแค่ structure</h3>
+<pre><code>  <span class="key">"structure"</span>: {
+    "kind": "nested",
+    "levels": [
+      { "name": "เกม",   "resolve": { "kind": "race", "target": 4, "margin": 2 } },
+      { "name": "เซต",   "resolve": { "kind": "race", "target": 6, "margin": 2,
+                                      "tiebreakAt": 6 } },
+      { "name": "แมตช์", "resolve": { "kind": "race", "target": 2 } }
+    ]
+  }</code></pre>
+
+    <h3>สาม · ประกวดร้องเพลง โครงเดิม เพิ่มสองก้อน</h3>
+<pre><code>{
+  <span class="key">"name"</span>: "เวทีประกวด",
+  <span class="key">"subjects"</span>: { "kind": "entry", "count": 8 },
+  <span class="key">"unit"</span>:     { "type": "decimal", "places": 2, "better": "high" },
+  <span class="key">"judges"</span>:   { "count": 5, "trim": { "high": 1, "low": 1 } },
+  <span class="key">"criteria"</span>: [
+    { "name": "ร้อง",     "weight": 0.40, "max": 10 },
+    { "name": "การแสดง",  "weight": 0.35, "max": 10 },
+    { "name": "ความสด",   "weight": 0.25, "max": 10 }
+  ],
+  <span class="key">"structure"</span>: { "kind": "rounds", "count": 3, "carry": "sum" },
+  <span class="key">"resolve"</span>:   { "kind": "highest-at-end" }
+}</code></pre>
+    <p>การตัดคะแนนกรรมการสูงสุดและต่ำสุดทิ้งนี่ไม่ใช่ของแปลก สเกตลีลาทิ้งคะแนนสูงสุดกับต่ำสุดจากกรรมการเก้าคนแล้วเฉลี่ยที่เหลือ ยิมนาสติกทิ้งสองบนสองล่างจากเจ็ดคนแล้วเฉลี่ยสามตัวกลาง เขียนเป็นข้อมูลแบบนี้ได้ทั้งคู่</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">06</span>สามชั้นของความยืดหยุ่น</h2>
+  <div class="body">
+    <p>ความยืดหยุ่นไม่ควรเป็นสวิตช์เดียว ควรเป็นสามชั้นที่คนละกลุ่มใช้ และชั้นล่างสุดต้องใช้ได้โดยไม่ต้องรู้ว่าชั้นบนมีอยู่</p>
+  </div>
+
+  <figure>
+    <div class="frame">
+      <svg viewBox="0 0 900 300" role="img" aria-label="แถบแนวนอนแบ่งสามช่วง ชั้นหนึ่งนับอย่างเดียวครอบคลุมหกสิบเปอร์เซ็นต์ ชั้นสองกติกาเป็นข้อมูลเพิ่มอีกสามสิบห้า ชั้นสามแก้มือเพิ่มอีกห้าเปอร์เซ็นต์ และต้องกดถึงได้ตลอดเวลา">
+        <defs>
+          <marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="#c01f27"/>
+          </marker>
+        </defs>
+        <g font-family="'IBM Plex Sans Thai', sans-serif">
+          <rect x="30" y="54" width="504" height="74" rx="3" fill="currentColor" opacity="0.1"/>
+          <rect x="30" y="54" width="504" height="74" rx="3" fill="none" stroke="currentColor" opacity="0.5"/>
+          <rect x="534" y="54" width="294" height="74" fill="#2a52c0" opacity="0.13"/>
+          <rect x="534" y="54" width="294" height="74" fill="none" stroke="#2a52c0" stroke-width="1.6"/>
+          <rect x="828" y="54" width="42" height="74" fill="#c01f27" opacity="0.18"/>
+          <rect x="828" y="54" width="42" height="74" fill="none" stroke="#c01f27" stroke-width="2"/>
+
+          <text x="282" y="86" text-anchor="middle" font-size="15" font-weight="600" fill="currentColor">ชั้น 1 · นับอย่างเดียว</text>
+          <text x="282" y="109" text-anchor="middle" font-size="12.5" fill="currentColor" opacity="0.7">กดเพิ่ม กดลด เลิกทำ ไม่ต้องตั้งค่าอะไรเลย</text>
+          <text x="681" y="86" text-anchor="middle" font-size="15" font-weight="600" fill="#2a52c0">ชั้น 2 · กติกาเป็นข้อมูล</text>
+          <text x="681" y="109" text-anchor="middle" font-size="12.5" fill="#2a52c0" opacity="0.85">เลือก preset หรือก๊อปมาแก้</text>
+
+          <g font-family="'IBM Plex Mono',monospace" font-size="12.5" text-anchor="middle">
+            <text x="282" y="42" fill="currentColor" opacity="0.65">~60% ของงานจริง</text>
+            <text x="681" y="42" fill="#2a52c0">+35%</text>
+            <text x="849" y="42" fill="#c01f27">+5%</text>
+          </g>
+
+          <path d="M849,150 L849,196" stroke="#c01f27" stroke-width="2" fill="none" marker-end="url(#ar4)"/>
+          <text x="866" y="222" text-anchor="end" font-size="14.5" font-weight="600" fill="#c01f27">ชั้น 3 · แก้มือ</text>
+          <text x="866" y="244" text-anchor="end" font-size="12.5" fill="#c01f27" opacity="0.85">ตั้งคะแนนเป็นเท่าไรก็ได้ ปิดกติกาทิ้งก็ได้</text>
+          <text x="866" y="266" text-anchor="end" font-size="12.5" fill="#c01f27" opacity="0.85">ต้องอยู่บนหน้าจอหลัก ไม่ใช่ซ่อนใน "ขั้นสูง"</text>
+
+          <text x="30" y="222" font-size="13" fill="currentColor" opacity="0.75">ชั้น 3 ใช้ไม่บ่อย แต่เป็นชั้นที่กำหนดว่าของนี้รอดกองถ่ายจริงไหม</text>
+          <text x="30" y="244" font-size="13" fill="currentColor" opacity="0.75">เพราะวันที่กติกาในไฟล์ผิด คือวันที่กล้องกำลังเดินอยู่แล้ว</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>ภาพ 4</b>ตัวเลขเปอร์เซ็นต์เป็นการประมาณจากการไล่ดูรายการและแอปที่มีอยู่ ไม่ใช่ตัวเลขที่วัดมา แต่ลำดับความสำคัญไม่เปลี่ยนแม้สัดส่วนจะคลาดไปบ้าง</figcaption>
+  </figure>
+
+  <div class="callout">
+    <span class="lbl">กฎข้อเดียวที่อยากให้ยึด</span>
+    <p>ชั้น 3 ห้ามถูกซ่อนไว้หลังชั้น 2 แอปที่ตั้งค่าได้เยอะมักเอาปุ่มแก้มือไปไว้ในเมนูลึก เพราะคิดว่าถ้ากติกาดีพอก็ไม่มีใครต้องใช้ แต่ในกองถ่าย ปุ่มนั้นคือปุ่มที่สำคัญที่สุดบนหน้าจอ</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">07</span>สองโหมด ไม่ใช่หน้าเดียวที่มีการตั้งค่า</h2>
+  <div class="body">
+    <p>วิธีแบ่งหน้าจอที่ใช้ได้จริงไม่ใช่ "กระดาน" กับ "ตั้งค่า" แต่เป็น <strong>ตอนที่ยังมีเวลา</strong> กับ <strong>ตอนที่กล้องเดินแล้ว</strong> ซึ่งเป็นคนละสถานการณ์กันโดยสิ้นเชิง</p>
+    <p>เกณฑ์ตัดสินว่าอะไรอยู่โหมดไหนมีข้อเดียว ถ้าฟลอร์กำลังนับถอยหลังสามสิบวินาที คนคุมทำสิ่งนี้ทันไหม ถ้าไม่ทัน มันอยู่ในโหมดเตรียม</p>
+  </div>
+
+  <figure>
+    <div class="frame">
+      <svg viewBox="0 0 900 364" role="img" aria-label="เทียบสองโหมด ด้านซ้ายโหมดเตรียมมีปุ่มเล็กจำนวนมาก ด้านขวาโหมดออกอากาศมีปุ่มใหญ่ไม่กี่ปุ่ม คั่นด้วยเส้นที่เขียนเกณฑ์สามสิบวินาที">
+        <g font-family="'IBM Plex Sans Thai', sans-serif">
+          <text x="30" y="26" font-size="15" font-weight="600" fill="currentColor">โหมดเตรียม</text>
+          <text x="30" y="46" font-size="12.5" fill="currentColor" opacity="0.65">ก่อนถ่าย ไม่รีบ ทำบนเครื่องไหนก็ได้</text>
+          <rect x="30" y="58" width="364" height="246" rx="4" fill="none" stroke="currentColor" opacity="0.45"/>
+          <g fill="currentColor" opacity="0.3">
+            <rect x="48" y="78" width="150" height="22" rx="3"/><rect x="208" y="78" width="166" height="22" rx="3"/>
+            <rect x="48" y="110" width="104" height="22" rx="3"/><rect x="162" y="110" width="104" height="22" rx="3"/><rect x="276" y="110" width="98" height="22" rx="3"/>
+            <rect x="48" y="142" width="326" height="22" rx="3"/>
+            <rect x="48" y="174" width="158" height="22" rx="3"/><rect x="216" y="174" width="158" height="22" rx="3"/>
+            <rect x="48" y="206" width="104" height="22" rx="3"/><rect x="162" y="206" width="212" height="22" rx="3"/>
+            <rect x="48" y="238" width="212" height="22" rx="3"/><rect x="270" y="238" width="104" height="22" rx="3"/>
+            <rect x="48" y="270" width="150" height="22" rx="3"/>
+          </g>
+          <text x="212" y="330" text-anchor="middle" font-size="12.5" fill="currentColor" opacity="0.7">รายชื่อ รูป สี กติกา โครงรอบ ธีม นำเข้า ทดสอบ</text>
+
+          <line x1="450" y1="58" x2="450" y2="304" stroke="#c01f27" stroke-width="2" stroke-dasharray="6 5"/>
+          <text x="450" y="26" text-anchor="middle" font-size="12.5" font-weight="600" fill="#c01f27">ทำทันใน 30 วินาทีไหม</text>
+          <text x="450" y="46" text-anchor="middle" font-size="11.5" fill="#c01f27" opacity="0.8">ไม่ทัน → ซ้าย · ทัน → ขวา</text>
+
+          <text x="506" y="26" font-size="15" font-weight="600" fill="currentColor">โหมดออกอากาศ</text>
+          <text x="506" y="46" font-size="12.5" fill="currentColor" opacity="0.65">กล้องเดินแล้ว ห้ามมีอะไรขวาง</text>
+          <rect x="506" y="58" width="364" height="246" rx="4" fill="none" stroke="currentColor" opacity="0.45"/>
+          <g fill="#c01f27" opacity="0.22">
+            <rect x="524" y="78" width="162" height="86" rx="4"/>
+            <rect x="696" y="78" width="158" height="86" rx="4"/>
+            <rect x="524" y="176" width="162" height="60" rx="4"/>
+            <rect x="696" y="176" width="158" height="60" rx="4"/>
+            <rect x="524" y="248" width="330" height="40" rx="4"/>
+          </g>
+          <g font-size="13.5" font-weight="600" text-anchor="middle" fill="#c01f27">
+            <text x="605" y="127">+ ทีม ก</text>
+            <text x="775" y="127">+ ทีม ข</text>
+            <text x="605" y="212">เลิกทำ</text>
+            <text x="775" y="212">แก้มือ</text>
+            <text x="689" y="274">ซ่อนแผงควบคุม</text>
+          </g>
+          <text x="688" y="330" text-anchor="middle" font-size="12.5" fill="currentColor" opacity="0.7">ไม่มีหน้าต่างยืนยัน ไม่มีเมนูที่ติดค้างได้</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>ภาพ 5</b>แอปสกอร์บอร์ดที่ใช้ในงานไลฟ์จริงตัดสินแบบนี้เหมือนกัน PlayOverlay ระบุว่าการกดแต้มจากคีย์ลัดหรือ Stream Deck จะไม่ถามยืนยันเลย แล้วให้แก้ทีหลังจากบันทึกเหตุการณ์แทน</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2><span class="n">08</span>หนึ่งสถานะ หลายจอ</h2>
+  <div class="body">
+    <p>พอคะแนนเป็นผลจากการพับลำดับเหตุการณ์แล้ว การเพิ่มจอใหม่ก็ไม่ใช่การเพิ่มระบบ แค่เพิ่มวิธีวาดของเดิม</p>
+  </div>
+
+  <figure>
+    <div class="frame">
+      <svg viewBox="0 0 880 400" role="img" aria-label="แผนภาพศูนย์กลางคือสถานะกระดาน มีจอห้าแบบรอบ ๆ คือจอคุม จอออกอากาศ จอกรรมการ มือถือผู้ชม และไฟล์ส่งห้องตัดต่อ ระบุว่าจอไหนเขียนได้จอไหนอ่านอย่างเดียว">
+        <defs>
+          <marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <g font-family="'IBM Plex Sans Thai', sans-serif">
+          <circle cx="440" cy="200" r="78" fill="none" stroke="currentColor" stroke-width="2.5"/>
+          <text x="440" y="194" text-anchor="middle" font-size="14.5" font-weight="600" fill="currentColor">สถานะกระดาน</text>
+          <text x="440" y="216" text-anchor="middle" font-size="11.5" fill="currentColor" opacity="0.65">log + กติกา</text>
+
+          <g stroke="currentColor" fill="none" marker-end="url(#ar5)">
+            <path d="M362,200 L246,200" stroke="#c01f27" stroke-width="2"/>
+            <path d="M518,200 L632,200" opacity="0.5"/>
+            <path d="M400,130 L340,74" opacity="0.5"/>
+            <path d="M480,130 L540,74" stroke="#c01f27" stroke-width="2"/>
+            <path d="M480,270 L540,326" opacity="0.5"/>
+          </g>
+
+          <g font-size="13.5" font-weight="600" fill="currentColor">
+            <rect x="30" y="172" width="210" height="56" rx="4" fill="none" stroke="#c01f27" stroke-width="1.8"/>
+            <text x="135" y="196" text-anchor="middle" fill="#c01f27">จอคุม</text>
+            <text x="135" y="216" text-anchor="middle" font-size="11.5" font-weight="400" fill="#c01f27" opacity="0.85">เขียน · แล็ปท็อปเครื่องเดียว</text>
+
+            <rect x="638" y="172" width="212" height="56" rx="4" fill="none" stroke="currentColor" opacity="0.5"/>
+            <text x="744" y="196" text-anchor="middle">จอออกอากาศ</text>
+            <text x="744" y="216" text-anchor="middle" font-size="11.5" font-weight="400" opacity="0.65">อ่าน · HDMI หรือ browser source</text>
+
+            <rect x="150" y="20" width="200" height="54" rx="4" fill="none" stroke="currentColor" opacity="0.5"/>
+            <text x="250" y="43" text-anchor="middle">มือถือผู้ชม</text>
+            <text x="250" y="63" text-anchor="middle" font-size="11.5" font-weight="400" opacity="0.65">อ่าน · ยังไม่ต้องทำ</text>
+
+            <rect x="530" y="20" width="210" height="54" rx="4" fill="none" stroke="#c01f27" stroke-width="1.8"/>
+            <text x="635" y="43" text-anchor="middle" fill="#c01f27">จอกรรมการ</text>
+            <text x="635" y="63" text-anchor="middle" font-size="11.5" font-weight="400" fill="#c01f27" opacity="0.85">เขียน · ต้องมีถ้าทำรายการประกวด</text>
+
+            <rect x="530" y="326" width="230" height="54" rx="4" fill="none" stroke="currentColor" opacity="0.5"/>
+            <text x="645" y="349" text-anchor="middle">ไฟล์ส่งห้องตัดต่อ</text>
+            <text x="645" y="369" text-anchor="middle" font-size="11.5" font-weight="400" opacity="0.65">อ่าน · CSV พร้อมเวลา</text>
+          </g>
+
+          <text x="30" y="372" font-size="12.5" fill="currentColor" opacity="0.7">กรอบแดง = เขียนได้ ซึ่งทุกอันที่เขียนได้ต้องตอบให้ได้ว่าถ้าเน็ตหลุดจะเกิดอะไรขึ้น</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>ภาพ 6</b>จอที่อ่านอย่างเดียวเพิ่มได้แทบฟรี จอที่เขียนได้ทุกอันคือระบบกระจายที่ต้องมีคำตอบเรื่องเน็ตหลุด ซึ่งเป็นเหตุผลที่จอกรรมการควรเก็บไว้ทำทีหลัง ไม่ใช่เพราะยาก แต่เพราะมันเปลี่ยนนิยามของแอป</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2><span class="n">09</span>รายละเอียดที่มักถูกลืม</h2>
+  <div class="body">
+    <h3>สีทีมที่คนตาบอดสีแยกไม่ออก</h3>
+    <p>พอให้ผู้ใช้เลือกสีทีมเองได้ สักวันจะมีคนเลือกแดงคู่เขียว ซึ่งเป็นคู่ที่แย่ที่สุด คำแนะนำของ FA กับ UEFA ระบุคู่ที่มีปัญหามากที่สุดไว้ตรงกันคือ แดงกับดำ แดงกับเขียวกับส้ม และเขียวสดกับเหลือง ส่วนคู่ที่ปลอดภัยคือขาวกับดำ แดงกับเหลือง และน้ำเงินกับเหลือง</p>
+  </div>
+
+  <figure>
+    <div class="frame">
+      <svg viewBox="0 0 880 262" role="img" aria-label="เทียบสีทีมสี่คู่ ซ้ายเป็นสีปกติ ขวาเป็นภาพจำลองสำหรับคนตาบอดสีเขียว คู่แดงเขียวและคู่เขียวสดเหลืองกลายเป็นสีน้ำตาลทองเหมือนกัน ส่วนน้ำเงินเหลืองและสว่างมืดยังแยกออก">
+        <g font-family="'IBM Plex Sans Thai', sans-serif">
+          <text x="30" y="24" font-size="13" font-weight="600" fill="currentColor">สีจริง</text>
+          <text x="470" y="24" font-size="13" font-weight="600" fill="currentColor">จำลองตาบอดสีเขียว (deuteranopia)</text>
+
+          <g>
+            <rect x="30" y="38" width="86" height="40" rx="3" fill="#d7261f"/><rect x="120" y="38" width="86" height="40" rx="3" fill="#2e9e4f"/>
+            <rect x="470" y="38" width="86" height="40" rx="3" fill="#69571d"/><rect x="560" y="38" width="86" height="40" rx="3" fill="#877b53"/>
+            <text x="226" y="63" font-size="13" fill="currentColor">แดง · เขียว</text>
+            <text x="664" y="63" font-size="13" font-weight="600" fill="#c01f27">แยกไม่ออก</text>
+          </g>
+          <g>
+            <rect x="30" y="92" width="86" height="40" rx="3" fill="#44d62c"/><rect x="120" y="92" width="86" height="40" rx="3" fill="#f2c230"/>
+            <rect x="470" y="92" width="86" height="40" rx="3" fill="#c7a533"/><rect x="560" y="92" width="86" height="40" rx="3" fill="#f5c934"/>
+            <text x="226" y="117" font-size="13" fill="currentColor">เขียวสด · เหลือง</text>
+            <text x="664" y="117" font-size="13" font-weight="600" fill="#c01f27">แยกไม่ออก</text>
+          </g>
+          <g>
+            <rect x="30" y="146" width="86" height="40" rx="3" fill="#1f5fd1"/><rect x="120" y="146" width="86" height="40" rx="3" fill="#f2c230"/>
+            <rect x="470" y="146" width="86" height="40" rx="3" fill="#2e52ce"/><rect x="560" y="146" width="86" height="40" rx="3" fill="#f5c934"/>
+            <text x="226" y="171" font-size="13" fill="currentColor">น้ำเงิน · เหลือง</text>
+            <text x="664" y="171" font-size="13" font-weight="600" fill="#2a52c0">ยังแยกออก</text>
+          </g>
+          <g>
+            <rect x="30" y="200" width="86" height="40" rx="3" fill="#ededed" stroke="currentColor" stroke-opacity="0.3"/><rect x="120" y="200" width="86" height="40" rx="3" fill="#1a1a1a"/>
+            <rect x="470" y="200" width="86" height="40" rx="3" fill="#ededed" stroke="currentColor" stroke-opacity="0.3"/><rect x="560" y="200" width="86" height="40" rx="3" fill="#1a1a1a"/>
+            <text x="226" y="225" font-size="13" fill="currentColor">สว่าง · มืด</text>
+            <text x="664" y="225" font-size="13" font-weight="600" fill="#2a52c0">ปลอดภัยที่สุด</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>ภาพ 7</b>ภาพจำลองคำนวณด้วยเมทริกซ์ Machado ที่ความรุนแรงเต็ม เป็นค่าประมาณ แต่ทิศทางถูก คู่ที่ปลอดภัยที่สุดคือสว่างคู่กับมืด ไม่ใช่สีคู่กับสี ทางที่ควรทำในแอปคือ <strong>เตือน ไม่ใช่ห้าม</strong> เพราะบางทีสีทีมถูกกำหนดมาจากลูกค้าแล้ว</figcaption>
+  </figure>
+
+  <div class="body">
+    <p>และกฎที่ตามมาคือ ห้ามให้สีเป็นตัวบอกความหมายตัวเดียว ต้องมีตำแหน่งหรือชื่อกำกับเสมอ ซึ่งกระดานเราทำถูกอยู่แล้วเพราะมีชื่อทีมอยู่เหนือคะแนน</p>
+
+    <h3>ขอบจอที่กล้องตัดทิ้ง</h3>
+    <p>กระดานเราขึ้นจอในสตูดิโอแล้วถูกกล้องถ่ายอีกที ของสำคัญจึงไม่ควรอยู่ชิดขอบ มาตรฐานงานออกอากาศ (SMPTE ST 2046-1 และ EBU R 95) กำหนดพื้นที่ปลอดภัยสำหรับตัวหนังสือไว้ที่ 90% ของความกว้างและความสูง ซึ่งที่ 1920×1080 คือเว้นข้างละ 96 พิกเซล บนล่างอีก 54 พิกเซล</p>
+
+    <h3>Stream Deck ที่เราได้มาฟรีแล้ว</h3>
+    <p>Stream Deck ส่งออกมาเป็นปุ่มคีย์บอร์ดธรรมดา ฉะนั้นแอปที่มีคีย์ลัดครบก็รองรับไปแล้วโดยไม่ต้องเขียนอะไรเพิ่ม กระดานเรามี Q W E R T สำหรับทีม ก, U I O P [ สำหรับทีม ข, ⌘Z เลิกทำ และ H ซ่อนแผง แปลว่าถ้าคุณซื้อ Stream Deck มาวันนี้ก็ใช้ได้เลย</p>
+    <p>สิ่งที่ควรเพิ่มคือทำให้ทุกการกระทำมีคีย์ลัด ไม่ใช่แค่การให้แต้ม</p>
+
+    <h3>ระยะอ่าน</h3>
+    <p>ผมหาตัวเลขอ้างอิงที่เชื่อถือได้เรื่องขนาดตัวอักษรกับระยะมองไม่เจอ จึงไม่อยากเสนอตัวเลขลอย ๆ วิธีที่ตรงกว่าคือเอาขึ้นจอสตูดิโอจริงแล้วถอยไปยืนที่ตำแหน่งกล้องและตำแหน่งผู้ชม</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">10</span>สิ่งที่ผมเสนอว่าอย่าทำ</h2>
+  <div class="body">
+    <p>สเปกที่มีแต่ของที่ต้องทำไม่ใช่สเปก นี่คือของที่ดูจำเป็นแต่ผมคิดว่าไม่ควรแตะ อย่างน้อยไม่ใช่ตอนนี้</p>
+    <ul class="no">
+      <li><b>ซิงก์คะแนนเรียลไทม์ข้ามเครื่อง</b><span>คุณตัดสินไปแล้วและผมเห็นด้วย คะแนนที่วิ่งผ่านเน็ตคือคะแนนที่หายได้ตอนเน็ตหลุด ในขณะที่ประโยชน์คือกรณีที่แทบไม่เคยเกิดคือถ่ายสองห้องพร้อมกัน</span></li>
+      <li><b>สายแข่งแบบทัวร์นาเมนต์</b><span>bracket ไม่ใช่กระดานคะแนน มันคือตัวจัดตารางว่าใครเจอใคร เป็นคนละผลิตภัณฑ์ ถ้าวันหนึ่งต้องมี ให้มันเป็นของที่สร้างกระดานหลาย ๆ อันออกมา ไม่ใช่ยัดเข้าไปในกระดาน</span></li>
+      <li><b>โหวตจากผู้ชมจำนวนมาก</b><span>ต้องมีหลังบ้านที่ Spark ไม่มีให้ และตามมาด้วยปัญหาโกงโหวตซึ่งเป็นงานอีกก้อน</span></li>
+      <li><b>ตัวสร้างกติกาแบบลากวาง</b><span>งานใหญ่มาก และคลัง preset ที่ก๊อปมาแก้ได้ครอบคลุมเกือบเท่ากันด้วยแรงหนึ่งในสิบ</span></li>
+      <li><b>ฟีดข้อมูลกีฬาอัตโนมัติ</b><span>Singular.live ต่อ Sportradar ได้ แต่นั่นคือตลาดถ่ายทอดกีฬา ไม่ใช่รายการวาไรตี้ที่เราทำ</span></li>
+      <li><b>แอปมือถือเนทีฟ</b><span>เว็บต่อ HDMI ทำงานได้อยู่แล้ว แอปเนทีฟแลกมาด้วยการรีวิวสโตร์และการอัปเดต โดยไม่ได้อะไรที่เว็บให้ไม่ได้</span></li>
+    </ul>
+
+    <div class="callout">
+      <span class="lbl">ข้อที่อาจทำให้ผมคิดผิด</span>
+      <p>ข้อแรกจะกลายเป็นผิดทันทีถ้าวันหนึ่งต้องถ่ายสองเวทีพร้อมกันแล้วต้องรวมคะแนน และข้อสามจะกลายเป็นผิดถ้าลูกค้าขายสปอนเซอร์ด้วยการให้คนดูที่บ้านโหวต ทั้งสองข้อเป็นการตัดสินใจทางธุรกิจ ไม่ใช่ทางเทคนิค ถ้าทิศทางเปลี่ยนบอกผมได้</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">11</span>ลำดับการลงมือ</h2>
+  <div class="body">
+    <p>เรียงตามสิ่งที่ปลดล็อกของอื่นได้มากที่สุดก่อน ไม่ใช่ตามความง่าย ขั้น 1 สำคัญที่สุดเพราะถ้าไม่มี log ขั้น 2 กับ 3 จะต้องต่อท่อกันไปเรื่อย ๆ จนรื้อยาก</p>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>ขั้น</th><th>ได้อะไร</th><th>แรง</th></tr>
+        </thead>
+        <tbody>
+          <tr class="done">
+            <td class="stage">0 · มีแล้ว</td>
+            <td>กระดานหลายอัน preset ผู้เล่นพร้อมรูป allowlist คะแนนในเครื่อง หกธีม เลิกทำ โหมดออกอากาศ คีย์ลัด เดี่ยวและทีม เป้าพร้อมดิวซ์</td>
+            <td class="size">—</td>
+          </tr>
+          <tr>
+            <td class="stage">1 · ฐาน</td>
+            <td>เปลี่ยนมาเก็บ log ของเหตุการณ์ · ย้าย actions มาอยู่ในไฟล์กติกา · ปุ่มแก้มือบนหน้าหลัก · ส่งออก CSV พร้อมเวลา</td>
+            <td class="size">กลาง</td>
+          </tr>
+          <tr>
+            <td class="stage">2 · ครอบคลุม</td>
+            <td>โครงเป็นรอบและซ้อนชั้น · นาฬิกานับขึ้นนับถอย · โทเคนที่ไม่ใช่แต้ม เช่น ชีวิต ใบเหลือง เวลานอก</td>
+            <td class="size">กลาง</td>
+          </tr>
+          <tr>
+            <td class="stage">3 · มีกรรมการ</td>
+            <td>กรรมการหลายคน · เกณฑ์ถ่วงน้ำหนัก · ตัดสูงสุดต่ำสุดทิ้ง · จอกรรมการแยกเครื่อง</td>
+            <td class="size">ใหญ่</td>
+          </tr>
+          <tr>
+            <td class="stage">4 · ถ้าธุรกิจเรียก</td>
+            <td>ซิงก์ข้ามเครื่อง · โหวตผู้ชม · กระดานที่ต่อกันเป็นซีซั่น</td>
+            <td class="size">ใหญ่</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>ขั้น 1 ขั้นเดียวไม่เพิ่มฟีเจอร์ที่คนดูเห็นเลยสักอย่าง ซึ่งเป็นเหตุผลที่คนมักข้าม แต่มันคือขั้นที่ทำให้สามขั้นถัดไปเป็นงานเล็กแทนที่จะเป็นงานรื้อ</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">12</span>ระยะห่างจากของที่มีวันนี้</h2>
+  <div class="body">
+    <p>ของที่เราทำมาแล้วอยู่ตรงไหนบนสเปกนี้ ผมไล่จากโค้ดจริงในรีโปวันนี้</p>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>เรื่อง</th><th>วันนี้</th><th>ที่สเปกขอ</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="stage">คะแนน</td><td>ตัวเลขเก็บตรง ๆ ในตัวผู้เล่น</td><td>ผลของการพับ log</td></tr>
+          <tr><td class="stage">เลิกทำ</td><td>มี แต่อยู่ในหน่วยความจำ หายตอนรีเฟรช เก็บ 200 ครั้ง</td><td>เป็นเหตุการณ์ในบันทึก ไม่หาย ไม่จำกัด</td></tr>
+          <tr><td class="stage">ปุ่มให้แต้ม</td><td>ฝังในโค้ด บวกทีละหนึ่ง</td><td>มาจากไฟล์กติกา ตั้งค่าและชื่อได้เอง</td></tr>
+          <tr><td class="stage">โครงการแข่ง</td><td><code>target</code> ตัวเดียวกับดิวซ์</td><td>รายการของชั้น ซ้อนได้</td></tr>
+          <tr><td class="stage">นาฬิกา</td><td>ไม่มี</td><td>นับขึ้น นับถอย หยุดได้</td></tr>
+          <tr><td class="stage">กรรมการ</td><td>ไม่มี</td><td>หลายคน ถ่วงน้ำหนัก ตัดหัวท้าย</td></tr>
+          <tr><td class="stage">ส่งออก</td><td>ไม่มี</td><td>CSV พร้อมเวลาสำหรับห้องตัดต่อ</td></tr>
+          <tr><td class="stage">คีย์ลัด</td><td>ให้แต้ม เลิกทำ ซ่อนแผง</td><td>ทุกการกระทำ</td></tr>
+          <tr><td class="stage">แก้มือ</td><td>มีหน้าแก้คะแนน</td><td>คงไว้ และต้องกดถึงจากหน้าหลักเสมอ</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>สรุปคือเราอยู่ที่ขั้น 0 เต็ม ๆ และของที่มีไม่มีอะไรต้องทิ้ง ธีม รูปผู้เล่น allowlist การแยกคะแนนไว้ในเครื่อง ทั้งหมดอยู่ในสเปกนี้เหมือนเดิม สิ่งที่เปลี่ยนคือชั้นใต้คะแนน</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">13</span>ที่มา</h2>
+  <div class="body">
+    <ul class="src">
+      <li>ระบบตัดสินแบบตัดคะแนนสูงสุดต่ำสุด — <a href="https://cdn2.isu.org/en/isu-sports-rules/figure-skating-rule/isu-judging-system">ISU Judging System</a> และ <a href="https://www.judgemate.com/en/guides/how-artistic-gymnastics-is-scored">คำอธิบาย D-Score กับ E-Score ของยิมนาสติก</a></li>
+      <li>กลไกเดิมพันและแย่งแต้มในเกมโชว์ — <a href="https://en.wikipedia.org/wiki/Who_Wants_to_Be_a_Millionaire_(American_game_show)">Who Wants to Be a Millionaire</a>, <a href="https://www.playfactile.com/blog/how-to-play-jeopardy-complete-game-rules-explained/">กติกา Jeopardy</a>, <a href="https://triviahosthelp.com/trivia-scoring-systems/">แนวทางการให้คะแนนของโฮสต์ควิซ</a></li>
+      <li>โครงสร้างซ้อนชั้นและเงื่อนไขห่างสองแต้ม — <a href="https://en.wikipedia.org/wiki/Tennis_scoring_system">ระบบคะแนนเทนนิส</a>, <a href="https://en.wikipedia.org/wiki/Fast4_Tennis">Fast4</a></li>
+      <li>บันทึกเหตุการณ์แบบเพิ่มอย่างเดียว — <a href="https://quality.arc42.org/approaches/event-sourcing">arc42 Event Sourcing</a>, <a href="https://www.techtrailcamp.com/blog/event-sourcing.html">การเลิกทำด้วยเหตุการณ์ชดเชย</a></li>
+      <li>พฤติกรรมของเครื่องมือไลฟ์จริง — <a href="https://playoverlay.com/docs/shortcuts-and-stream-deck">คีย์ลัดและ Stream Deck ของ PlayOverlay</a>, <a href="https://obscoreboard.com/blog/how-to-add-obscoreboard-to-your-elgato-stream-deck/">OBScoreboard กับ Stream Deck</a></li>
+      <li>สีที่คนตาบอดสีแยกไม่ออก — <a href="https://www.colourblindawareness.org/wp-content/uploads/2018/07/FA_COLOUR_BLINDNESS_IN_FOOTBALL_ENG_one-page.pdf">คู่มือของ FA และ UEFA</a>, <a href="https://www.colourblindawareness.org/colour-blindness-and-sport/guidance-documents/">เอกสารแนะนำของ Colour Blind Awareness</a></li>
+      <li>พื้นที่ปลอดภัยบนจอ — <a href="https://en.wikipedia.org/wiki/Safe_area_(television)">Safe area</a>, <a href="https://www.nab.org/xert/scitech/pdfs/tv031510.pdf">NAB Television Safe Areas Redefined</a></li>
+      <li>ของที่มีอยู่ในตลาด — <a href="https://keepthescore.com/features/">KeepTheScore</a>, <a href="https://www.ligrsystems.com/blog/obs-scoreboard-overlay">สกอร์บั๊กสำหรับ OBS และ vMix</a>, <a href="https://quizado.com/bar-trivia">ซอฟต์แวร์ควิซในผับ</a></li>
+    </ul>
+    <p style="font-size:14px;color:var(--muted)">แหล่งที่เป็นหน้าขายของหรือบทความจัดอันดับ ผมใช้ดูว่าตลาดทำอะไรกันอยู่เท่านั้น ส่วนกติกากีฬาและคำแนะนำเรื่องสีมาจากองค์กรเจ้าของกติกาโดยตรง</p>
+  </div>
+</section>
+
+<footer class="doc">
+  สเปกกระดานคะแนนยืดหยุ่น · ร่างวันที่ 30 ธันวาคม 2026 · ยังไม่มีอะไรถูกเขียนลงโค้ดจากเอกสารนี้
+</footer>
+
+</div>
+</body>
+</html>

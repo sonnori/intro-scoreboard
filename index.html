@@ -18,7 +18,7 @@
         </div>
         <div class="home__who">
           <span id="homeEmail" hidden></span>
-          <button class="chip" id="homeAuth">เข้าสู่ระบบ</button>
+          <button class="chip" id="homeAuth">ปลดล็อก</button>
         </div>
       </header>
 
@@ -29,7 +29,7 @@
         </select>
         <select id="homeLook" aria-label="หน้าตาของกระดาน"></select>
         <button class="btn btn--solid" id="homeCreate">สร้างกระดาน</button>
-        <p class="home__note">พิมพ์ชื่อได้เลย พอกดสร้างจะขอให้เข้าสู่ระบบก่อน เพราะกระดานขึ้นไปให้ทุกเครื่องเห็น</p>
+        <p class="home__note">พิมพ์ชื่อได้เลย พอกดสร้างจะขอรหัสทีมงานก่อน เพราะกระดานขึ้นไปให้ทุกเครื่องเห็น</p>
       </div>
 
       <p class="home__bring">
@@ -60,6 +60,7 @@
 
         <div class="rail__right">
           <button class="chip" id="undoBtn" title="เลิกทำ (⌘Z)" disabled>เลิกทำ</button>
+          <button class="chip" id="logBtn" title="ประวัติการให้แต้ม (L)">ประวัติ</button>
           <button class="chip" id="soundBtn" aria-pressed="true">เสียง</button>
           <button class="chip" id="fsBtn">เต็มจอ</button>
           <button class="chip" id="lockBtn" hidden>ปลดล็อก</button>
@@ -206,7 +207,10 @@
             <button class="btn" id="resetScores">ล้างคะแนน</button>
             <button class="btn btn--danger" id="resetAll">เริ่มใหม่ทั้งหมด</button>
           </div>
-          <p class="hint">ล้างคะแนน เก็บผู้เล่นไว้ เริ่มใหม่ทั้งหมด ลบผู้เล่นและกติกากลับค่าเริ่มต้น</p>
+          <p class="hint">
+            ล้างคะแนน เริ่มแมตช์ถัดไป เก็บผู้เล่นและประวัติไว้ · เริ่มใหม่ทั้งหมด ลบผู้เล่น
+            ล้างประวัติ และตั้งกติกากลับค่าเริ่มต้น
+          </p>
         </div>
 
         <div class="group">
@@ -217,6 +221,7 @@
             <li><kbd>Q</kbd>…<kbd>O</kbd><span>โหมดเดี่ยว ให้แต้มคนที่ 1–8 เรียงจากซ้าย</span></li>
             <li><kbd>⌘</kbd><kbd>Z</kbd><span>เลิกทำแต้มล่าสุด</span></li>
             <li><kbd>H</kbd><span>สลับโหมดออกอากาศ (ซ่อนปุ่มควบคุม)</span></li>
+            <li><kbd>L</kbd><span>เปิดประวัติการให้แต้ม</span></li>
           </ul>
         </div>
       </div>
@@ -294,19 +299,67 @@
       </form>
     </dialog>
 
-    <dialog class="sheet sheet--narrow" id="loginSheet">
-      <form method="dialog" class="sheet__form" id="loginForm">
-        <h3>เข้าสู่ระบบเพื่อคุมกระดาน</h3>
-        <p class="hint">
-          กดแต้มได้เลยไม่ต้องเข้าสู่ระบบ เพราะคะแนนอยู่ในเครื่องนี้เครื่องเดียว
-          แต่ถ้าจะแก้ชื่อ รูป หรือกติกา ต้องเข้าด้วยบัญชี Google
-          ที่อยู่ในรายชื่อทีมงาน เพราะของพวกนั้นขึ้นไปให้ทุกเครื่องเห็น
+    <dialog class="sheet sheet--log" id="logSheet">
+      <div class="sheet__form">
+        <div class="log__head">
+          <h3>ประวัติการให้แต้ม</h3>
+          <span class="log__count" id="logCount"></span>
+        </div>
+
+        <p class="hint" id="logEmpty" hidden>
+          ยังไม่มีการให้แต้มในกระดานนี้ — กดแต้มสักข้อแล้วเปิดดูใหม่
         </p>
-        <p class="hint hint--error" id="loginError" hidden></p>
+
+        <div class="log" id="logList"></div>
+
+        <label class="toggle">
+          <input type="checkbox" id="logShowUndone" />
+          <i></i>
+          <span>
+            แสดงรายการที่ยกเลิกไปแล้ว
+            <small>ของที่กดเลิกทำยังอยู่ในบันทึก แค่ไม่นับและไม่แสดง</small>
+          </span>
+        </label>
+
+        <p class="hint">
+          บันทึกอยู่ในเครื่องนี้เครื่องเดียวเหมือนคะแนน ไม่ขึ้นเซิร์ฟเวอร์ และไม่หายตอนรีเฟรช ·
+          ไฟล์ CSV มีเวลานาฬิกาของทุกแต้ม เอาไปเทียบไทม์โค้ดกล้องในห้องตัดต่อได้
+        </p>
+
+        <div class="sheet__actions">
+          <button type="button" class="btn btn--ghost" id="logCsv">บันทึกเป็นไฟล์ CSV</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn--solid" id="logClose">ปิด</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="sheet sheet--narrow" id="gateSheet">
+      <form class="sheet__form" id="gateForm">
+        <h3>ใส่รหัสทีมงาน</h3>
+        <p class="hint">
+          กดแต้มได้เลยไม่ต้องใส่รหัส เพราะคะแนนอยู่ในเครื่องนี้เครื่องเดียว
+          แต่ถ้าจะแก้ชื่อ รูป หรือกติกา ต้องใส่รหัสก่อน เพราะของพวกนั้นขึ้นไปให้ทุกเครื่องเห็น
+        </p>
+
+        <label class="field field--stack">
+          <span>รหัส</span>
+          <input
+            type="password"
+            id="gateCode"
+            inputmode="numeric"
+            autocomplete="current-password"
+            maxlength="64"
+            placeholder="••••••"
+          />
+        </label>
+
+        <p class="hint hint--error" id="gateError" hidden></p>
+
         <div class="sheet__actions">
           <span class="spacer"></span>
-          <button type="button" class="btn" id="cancelLogin">ดูอย่างเดียว</button>
-          <button type="submit" class="btn btn--solid">เข้าด้วย Google</button>
+          <button type="button" class="btn" id="gateCancel">ดูอย่างเดียว</button>
+          <button type="submit" class="btn btn--solid" id="gateGo">ปลดล็อก</button>
         </div>
       </form>
     </dialog>

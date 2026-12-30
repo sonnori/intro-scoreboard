@@ -22,10 +22,10 @@ const PROJECT = 'rgf-scoreboard';
  */
 const DEV_CODE = 'dev-code-not-the-real-one';
 
-const { auth } = await import('../src/firebase.js');
-const db = await import('../src/db.js');
-const { defaults } = await import('../src/store.js');
-const { CREW } = await import('../src/auth.js');
+const { auth } = await import('../src/data/firebase.js');
+const db = await import('../src/data/boards.js');
+const { defaults } = await import('../src/core/match.js');
+const { CREW } = await import('../src/data/auth.js');
 
 // Start from no accounts, so the shared one always ends up holding the code
 // printed at the end — db.test.mjs leaves one behind with a different

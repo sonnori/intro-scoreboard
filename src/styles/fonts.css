@@ -1,0 +1,29 @@
+/*
+ * Only the subsets this app can actually show: latin and thai. The full
+ * @fontsource index pulls vietnamese, cyrillic and greek nobody will read.
+ *
+ * Kanit is the heaviest of the three and it is loaded first on purpose —
+ * สกอร์แบทเทิล is the default look now, so Kanit is on the critical path and
+ * the other two are not.
+ */
+@import '@fontsource/kanit/latin-500.css';
+@import '@fontsource/kanit/latin-600.css';
+@import '@fontsource/kanit/latin-700.css';
+@import '@fontsource/kanit/latin-800.css';
+@import '@fontsource/kanit/thai-500.css';
+@import '@fontsource/kanit/thai-600.css';
+@import '@fontsource/kanit/thai-700.css';
+@import '@fontsource/kanit/thai-800.css';
+
+/* The app's own voice. Not a theme's — the chrome keeps its type as well as
+   its colour, so switching a board's look never reflows a settings panel. */
+@import '@fontsource-variable/anuphan/index.css';
+
+@import '@fontsource/chakra-petch/latin-400.css';
+@import '@fontsource/chakra-petch/latin-500.css';
+@import '@fontsource/chakra-petch/latin-600.css';
+@import '@fontsource/chakra-petch/latin-700.css';
+@import '@fontsource/chakra-petch/thai-400.css';
+@import '@fontsource/chakra-petch/thai-500.css';
+@import '@fontsource/chakra-petch/thai-600.css';
+@import '@fontsource/chakra-petch/thai-700.css';

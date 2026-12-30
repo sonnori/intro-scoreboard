@@ -1,380 +1,78 @@
 <!doctype html>
-<html lang="th">
+<html lang="th" data-route="app" data-theme="battle">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Scoreboard</title>
-    <meta name="theme-color" content="#07080f" />
+    <meta name="theme-color" content="#f4f6fa" />
+    <link rel="icon" href="/favicon.svg" />
+
+    <!--
+      Who this page is, decided before the first pixel.
+
+      This is the bug that started the rewrite. The theme is a property of the
+      BOARD, which lives on the network, so the page genuinely cannot know it
+      at parse time — and the old app dealt with that by not deciding at all:
+      applyTheme() ran once the module graph had booted, which is several
+      frames after the browser has already painted something. With the dark
+      defaults in :root, that something was black, and every สกอร์แบทเทิล
+      board opened with a flash of a theme it is not.
+
+      Three lines of work, no network:
+
+        1. The route. `/b/<id>` is a board, anything else is the app. The app
+           is fixed light; a board wears its theme. base.css paints the canvas
+           from whichever this says, and both answers are in the stylesheet
+           already.
+
+        2. The look. api.js has mirrored every board it has opened into
+           localStorage since long before this rewrite — for offline, not for
+           this — so the studio laptop, which has opened this board before,
+           knows its theme without asking anyone. That is the common case and
+           it is exact.
+
+        3. The miss. A board never opened on this machine falls back to the
+           default look rather than to no look. Dressed-and-possibly-wrong
+           beats undressed-and-certainly-black: the wrong case is one theme
+           swap a frame later, the undressed case was the bug.
+
+      BOOT_THEME below is the only place DEFAULT_THEME is written twice. It
+      has to be: an inline script cannot import, and importing is what we are
+      racing. test/boot.test.mjs fails if the two ever drift apart, so the
+      duplication is held by a test rather than by anybody's memory.
+    -->
+    <script>
+      (function () {
+        var BOOT_THEME = 'battle';
+        var html = document.documentElement;
+        var board = location.pathname.match(/^\/b\/([A-Za-z0-9_-]+)\/?$/);
+
+        html.dataset.route = board ? 'board' : 'app';
+        if (!board) return;
+
+        var theme = BOOT_THEME;
+        try {
+          var raw = localStorage.getItem('scoreboard/board/' + board[1]);
+          var saved = raw && JSON.parse(raw).theme;
+          if (saved) theme = saved;
+        } catch (e) {
+          /* private mode, or a half-written mirror. The default still dresses it. */
+        }
+        html.dataset.theme = theme;
+
+        // The <meta name="theme-color"> is NOT set here. It would have to read
+        // --stage-void back out of the stylesheet, and the stylesheet has not
+        // loaded yet — this script runs before the <link> that follows it,
+        // which is the entire reason it beats the flash. core/themes.js sets
+        // it on mount instead. It only tints the browser's own chrome on
+        // mobile, so a few frames late costs nothing; a read that silently
+        // returns '' would have cost the next person an afternoon.
+      })();
+    </script>
   </head>
+
   <body>
-    <canvas id="stage"></canvas>
-    <div class="vignette" aria-hidden="true"></div>
-
-    <section class="home" id="home" hidden>
-      <header class="home__top">
-        <div>
-          <h1 class="home__title">Scoreboard</h1>
-          <p class="home__lede">ตั้งกระดานไว้ที่นี่ แล้วเปิดเล่นจากเครื่องไหนก็ได้</p>
-        </div>
-        <div class="home__who">
-          <span id="homeEmail" hidden></span>
-          <button class="chip" id="homeAuth">ปลดล็อก</button>
-        </div>
-      </header>
-
-      <div class="home__make">
-        <input type="text" id="homeName" maxlength="40" placeholder="ชื่อกระดาน เช่น เทป 12 — ทายอินโทร" />
-        <select id="homeFrom" aria-label="เริ่มจากพรีเซ็ต">
-          <option value="">เริ่มจากกระดานเปล่า</option>
-        </select>
-        <select id="homeLook" aria-label="หน้าตาของกระดาน"></select>
-        <!-- The page used to preview a look by wearing it. It no longer does,
-             so the look needs somewhere of its own to be seen. -->
-        <span class="lookbar" id="homeSwatch" aria-hidden="true"></span>
-        <button class="btn btn--solid" id="homeCreate">สร้างกระดาน</button>
-        <p class="home__note">พิมพ์ชื่อได้เลย พอกดสร้างจะขอรหัสทีมงานก่อน เพราะกระดานขึ้นไปให้ทุกเครื่องเห็น</p>
-      </div>
-
-      <p class="home__bring">
-        มีข้อมูลจากระบบเก่า?
-        <button type="button" id="homeImport">นำเข้าจากไฟล์</button>
-        <input type="file" id="homeFile" accept=".json,application/json" hidden />
-      </p>
-
-      <div class="home__list" id="homeList"></div>
-      <p class="home__say" id="homeSay"></p>
-    </section>
-
-    <!-- hidden until the router says which of the two pages this is. Without
-         it the browser painted the board first, so every visit to the front
-         door opened with a flash of a scoreboard nobody asked for. -->
-    <main class="board" id="board" hidden>
-      <header class="rail">
-        <div class="rail__left">
-          <!-- An anchor, not a button: the studio screen runs full-screen with
-               no browser chrome, so this was the only way back to the list
-               short of typing a URL. Being a real link also means ⌘-click
-               opens the list beside the board instead of leaving it. -->
-          <a class="chip chip--back" href="/" title="กลับไปหน้ารายการกระดาน">กระดานทั้งหมด</a>
-          <button class="onair" id="cleanBtn" aria-pressed="false" title="ซ่อนแผงควบคุมสำหรับกล้อง (H)">
-            <i></i>ON AIR
-          </button>
-          <span class="rail__match" id="matchLabel">แมตช์ 1</span>
-          <span class="rail__mode" id="modeLabel" hidden>ออฟไลน์</span>
-        </div>
-
-        <div class="rules" id="rulesPlate">
-          <b id="targetLabel">15</b>
-          <span id="targetWord">แต้มชนะ</span>
-          <em id="deuceLabel">ดิวส์ เปิด</em>
-        </div>
-
-        <div class="rail__right">
-          <button class="chip" id="undoBtn" title="เลิกทำ (⌘Z)" disabled>เลิกทำ</button>
-          <button class="chip" id="logBtn" title="ประวัติการให้แต้ม (L)">ประวัติ</button>
-          <button class="chip" id="soundBtn" aria-pressed="true">เสียง</button>
-          <button class="chip" id="fsBtn">เต็มจอ</button>
-          <button class="chip" id="lockBtn" hidden>ปลดล็อก</button>
-          <button class="chip chip--solid" id="settingsBtn">ตั้งค่า</button>
-        </div>
-      </header>
-
-      <section class="scores">
-        <article class="team team--a" data-team="a">
-          <h2 class="team__name" id="nameA">ทีมชาวบ้าน</h2>
-          <div class="team__score" id="scoreA">0</div>
-          <p class="team__state" id="stateA"></p>
-        </article>
-
-        <article class="team team--b" data-team="b">
-          <h2 class="team__name" id="nameB">ทีมศิลปิน</h2>
-          <div class="team__score" id="scoreB">0</div>
-          <p class="team__state" id="stateB"></p>
-        </article>
-      </section>
-
-      <section class="rosters" id="teamRosters">
-        <div class="roster" id="rosterA" data-team="a"></div>
-        <div class="roster roster--b" id="rosterB" data-team="b"></div>
-      </section>
-
-      <section class="solo" id="soloWrap" hidden>
-        <div class="roster roster--solo" id="rosterSolo" data-team="solo"></div>
-      </section>
-    </main>
-
-    <button class="scrim" id="scrim" tabindex="-1" aria-label="ปิดแผงตั้งค่า"></button>
-
-    <aside class="drawer" id="drawer" aria-hidden="true">
-      <div class="drawer__head">
-        <h3>ตั้งค่า</h3>
-        <button class="chip" id="closeDrawer">ปิด</button>
-      </div>
-
-      <div class="drawer__body">
-        <div class="group">
-          <span class="eyebrow">หน้าตา <em>LOOK</em></span>
-          <div class="themes" id="themePick" role="group" aria-label="หน้าตาของกระดาน"></div>
-          <p class="hint" id="themeBlurb"></p>
-          <p class="hint">หน้าตาติดไปกับกระดาน ไม่ได้ติดกับเครื่อง เครื่องไหนเปิดกระดานนี้ก็เห็นแบบเดียวกัน</p>
-        </div>
-
-        <div class="group">
-          <span class="eyebrow">เกม <em>GAME</em></span>
-          <label class="field">
-            <span>ชื่อเกม</span>
-            <input type="text" id="inputGameName" maxlength="32" placeholder="เช่น ทายอินโทร" />
-          </label>
-          <label class="field">
-            <span>นับเป็น</span>
-            <input type="text" id="inputGameUnit" maxlength="8" placeholder="แต้ม" />
-          </label>
-          <p class="hint">คำที่ใช้เรียกหนึ่งแต้ม ทายอินโทรนับเป็น “ข้อ” เกมอื่นอาจนับเป็น “ลูก” หรือ “รอบ” — ขึ้นบนป้ายกลางจอตอนนับคะแนนอย่างเดียว</p>
-        </div>
-
-        <div class="group" data-team="a">
-          <span class="eyebrow">ทีมซ้าย <em>TEAM A</em></span>
-          <label class="field">
-            <span>ชื่อทีม</span>
-            <input type="text" id="inputNameA" maxlength="24" />
-          </label>
-          <div class="field">
-            <span>สีประจำทีม</span>
-            <div class="swatches" id="swatchA"></div>
-          </div>
-        </div>
-
-        <div class="group" data-team="b">
-          <span class="eyebrow">ทีมขวา <em>TEAM B</em></span>
-          <label class="field">
-            <span>ชื่อทีม</span>
-            <input type="text" id="inputNameB" maxlength="24" />
-          </label>
-          <div class="field">
-            <span>สีประจำทีม</span>
-            <div class="swatches" id="swatchB"></div>
-          </div>
-        </div>
-
-        <div class="group">
-          <span class="eyebrow">รูปแบบ <em>FORMAT</em></span>
-          <div class="segmented" id="modePick" role="group" aria-label="รูปแบบการแข่ง">
-            <button type="button" data-mode="team">แข่งเป็นทีม</button>
-            <button type="button" data-mode="solo">แข่งเดี่ยว</button>
-          </div>
-          <div class="segmented" id="trackPick" role="group" aria-label="การตัดสิน">
-            <button type="button" data-track="0">มีแต้มชนะ</button>
-            <button type="button" data-track="1">นับคะแนนอย่างเดียว</button>
-          </div>
-          <p class="hint" id="formatHint"></p>
-        </div>
-
-        <div class="group" id="rulesGroup">
-          <span class="eyebrow">กติกา <em>RULES</em></span>
-          <label class="field">
-            <span>คะแนนที่ชนะ</span>
-            <div class="stepper">
-              <button type="button" data-step="-1">−</button>
-              <input type="number" id="inputTarget" min="1" max="999" />
-              <button type="button" data-step="1">+</button>
-            </div>
-          </label>
-
-          <label class="toggle">
-            <input type="checkbox" id="inputDeuce" />
-            <i></i>
-            <span>
-              เปิดดิวส์
-              <small>ต้องนำห่าง 2 แต้มจึงชนะ</small>
-            </span>
-          </label>
-
-          <label class="field" id="capField">
-            <span>แต้มตัดสิน</span>
-            <div class="stepper">
-              <button type="button" data-cap="-1">−</button>
-              <input type="number" id="inputCap" min="2" max="999" />
-              <button type="button" data-cap="1">+</button>
-            </div>
-          </label>
-          <p class="hint">ถึงแต้มนี้ชนะทันที ไม่ต้องนำ 2 แต้ม ใส่ 0 เพื่อเล่นยาวจนกว่าจะห่าง</p>
-        </div>
-
-        <div class="group">
-          <span class="eyebrow">ชุดการแข่ง <em>PRESETS</em></span>
-          <div class="presets" id="presetList"></div>
-          <div class="row">
-            <input type="text" id="presetName" maxlength="40" placeholder="ชื่อชุด เช่น เทป 12" />
-            <button class="btn" id="savePresetBtn">บันทึกชุดนี้</button>
-          </div>
-          <p class="hint">
-            เก็บชื่อทีม สี ผู้เล่นและกติกาไว้ทั้งชุด เลือกใช้ซ้ำได้ทุกเทป การโหลดชุดจะล้างคะแนนปัจจุบัน
-          </p>
-        </div>
-
-        <div class="group">
-          <span class="eyebrow">แมตช์ <em>MATCH</em></span>
-          <div class="row">
-            <button class="btn" id="resetScores">ล้างคะแนน</button>
-            <button class="btn btn--danger" id="resetAll">เริ่มใหม่ทั้งหมด</button>
-          </div>
-          <p class="hint">
-            ล้างคะแนน เริ่มแมตช์ถัดไป เก็บผู้เล่นและประวัติไว้ · เริ่มใหม่ทั้งหมด ลบผู้เล่น
-            ล้างประวัติ และตั้งกติกากลับค่าเริ่มต้น
-          </p>
-        </div>
-
-        <div class="group">
-          <span class="eyebrow">คีย์ลัด <em>KEYS</em></span>
-          <ul class="keys">
-            <li><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><span>ให้แต้มทีมซ้าย คนที่ 1–5</span></li>
-            <li><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>P</kbd><kbd>[</kbd><span>ให้แต้มทีมขวา คนที่ 1–5</span></li>
-            <li><kbd>Q</kbd>…<kbd>O</kbd><span>โหมดเดี่ยว ให้แต้มคนที่ 1–8 เรียงจากซ้าย</span></li>
-            <li><kbd>⌘</kbd><kbd>Z</kbd><span>เลิกทำแต้มล่าสุด</span></li>
-            <li><kbd>H</kbd><span>สลับโหมดออกอากาศ (ซ่อนปุ่มควบคุม)</span></li>
-            <li><kbd>L</kbd><span>เปิดประวัติการให้แต้ม</span></li>
-          </ul>
-        </div>
-      </div>
-    </aside>
-
-    <div class="winner" id="winner" aria-hidden="true">
-      <div class="winner__inner">
-        <span class="winner__eyebrow">ผู้ชนะ</span>
-        <h2 class="winner__name" id="winnerName">—</h2>
-        <div class="winner__score" id="winnerScore">0 – 0</div>
-        <div class="winner__actions">
-          <button class="btn btn--big" id="playAgain">เริ่มเกมใหม่</button>
-          <button class="btn" id="editScore">แก้ไขคะแนน</button>
-        </div>
-      </div>
-    </div>
-
-    <dialog class="sheet" id="playerSheet">
-      <form method="dialog" class="sheet__form" id="playerForm">
-        <h3 id="sheetTitle">เลือกผู้เล่น</h3>
-
-        <!-- pick: one database, everyone in it, each removable -->
-        <div class="libpick" id="pickPane">
-          <div class="lib" id="castList"></div>
-          <p class="hint" id="castHint">กดชื่อเพื่อใส่ลงการแข่ง · กด × เพื่อลบออกจากรายชื่อ</p>
-          <p class="hint" id="castEmpty" hidden>
-            ยังไม่มีใครในรายชื่อ — กด “เพิ่มคนใหม่” เพื่อสร้างคนแรก
-          </p>
-          <button type="button" class="btn btn--ghost" id="restoreHidden" hidden></button>
-        </div>
-
-        <!-- create / edit -->
-        <div id="editPane" hidden>
-          <div class="crop">
-            <div class="crop__box" id="cropBox">
-              <img id="cropImg" alt="" draggable="false" hidden />
-              <button type="button" class="crop__empty" id="cropEmpty">
-                <b>+</b>
-                <span id="cropEmptyLabel">เลือกไฟล์จากเครื่อง</span>
-              </button>
-            </div>
-            <input
-              type="range"
-              class="crop__zoom"
-              id="cropZoom"
-              min="1"
-              max="4"
-              step="0.01"
-              value="1"
-              aria-label="ซูมรูป"
-              disabled
-            />
-            <p class="hint" id="cropHint">ลากรูปเพื่อจัดตำแหน่ง เลื่อนแถบหรือหมุนสกรอลล์เพื่อซูม</p>
-            <div class="crop__actions">
-              <button type="button" class="btn btn--ghost" id="avatarPick">เลือกไฟล์จากเครื่อง</button>
-              <button type="button" class="btn btn--ghost" id="removePhoto">ลบรูป</button>
-            </div>
-          </div>
-
-          <label class="field field--stack">
-            <span>ชื่อผู้เล่น</span>
-            <input type="text" id="playerName" maxlength="20" />
-          </label>
-        </div>
-
-        <input type="file" id="photoInput" accept="image/*" hidden />
-
-        <div class="sheet__actions">
-          <button type="button" class="btn btn--danger" id="deletePlayer">เอาออกจากการแข่ง</button>
-          <button type="button" class="btn" id="newPerson">เพิ่มคนใหม่</button>
-          <span class="spacer"></span>
-          <button type="button" class="btn" id="cancelPlayer">ปิด</button>
-          <button type="submit" class="btn btn--solid" id="savePlayer">บันทึก</button>
-        </div>
-      </form>
-    </dialog>
-
-    <dialog class="sheet sheet--log" id="logSheet">
-      <div class="sheet__form">
-        <div class="log__head">
-          <h3>ประวัติการให้แต้ม</h3>
-          <span class="log__count" id="logCount"></span>
-        </div>
-
-        <p class="hint" id="logEmpty" hidden>
-          ยังไม่มีการให้แต้มในกระดานนี้ — กดแต้มสักข้อแล้วเปิดดูใหม่
-        </p>
-
-        <div class="log" id="logList"></div>
-
-        <label class="toggle">
-          <input type="checkbox" id="logShowUndone" />
-          <i></i>
-          <span>
-            แสดงรายการที่ยกเลิกไปแล้ว
-            <small>ของที่กดเลิกทำยังอยู่ในบันทึก แค่ไม่นับและไม่แสดง</small>
-          </span>
-        </label>
-
-        <p class="hint">
-          บันทึกอยู่ในเครื่องนี้เครื่องเดียวเหมือนคะแนน ไม่ขึ้นเซิร์ฟเวอร์ และไม่หายตอนรีเฟรช ·
-          ไฟล์ CSV มีเวลานาฬิกาของทุกแต้ม เอาไปเทียบไทม์โค้ดกล้องในห้องตัดต่อได้
-        </p>
-
-        <div class="sheet__actions">
-          <button type="button" class="btn btn--ghost" id="logCsv">บันทึกเป็นไฟล์ CSV</button>
-          <span class="spacer"></span>
-          <button type="button" class="btn btn--solid" id="logClose">ปิด</button>
-        </div>
-      </div>
-    </dialog>
-
-    <dialog class="sheet sheet--narrow" id="gateSheet">
-      <form class="sheet__form" id="gateForm">
-        <h3>ใส่รหัสทีมงาน</h3>
-        <p class="hint">
-          กดแต้มได้เลยไม่ต้องใส่รหัส เพราะคะแนนอยู่ในเครื่องนี้เครื่องเดียว
-          แต่ถ้าจะแก้ชื่อ รูป หรือกติกา ต้องใส่รหัสก่อน เพราะของพวกนั้นขึ้นไปให้ทุกเครื่องเห็น
-        </p>
-
-        <label class="field field--stack">
-          <span>รหัส</span>
-          <input
-            type="password"
-            id="gateCode"
-            inputmode="numeric"
-            autocomplete="current-password"
-            maxlength="64"
-            placeholder="••••••"
-          />
-        </label>
-
-        <p class="hint hint--error" id="gateError" hidden></p>
-
-        <div class="sheet__actions">
-          <span class="spacer"></span>
-          <button type="button" class="btn" id="gateCancel">ดูอย่างเดียว</button>
-          <button type="submit" class="btn btn--solid" id="gateGo">ปลดล็อก</button>
-        </div>
-      </form>
-    </dialog>
-
-    <script type="module" src="/src/main.js"></script>
+    <div id="app"></div>
+    <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

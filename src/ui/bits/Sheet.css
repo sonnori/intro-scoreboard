@@ -1,0 +1,117 @@
+@layer components {
+  .sheet {
+    width: min(560px, calc(100vw - 32px));
+    max-height: min(86vh, 900px);
+    margin: auto;
+    border-radius: var(--ui-r-sheet);
+    box-shadow: var(--ui-lift-3);
+    overflow: hidden;
+  }
+
+  .sheet--wide {
+    width: min(880px, calc(100vw - 32px));
+  }
+
+  /* Dark on both surfaces: the job is to shade what is behind, and paper
+     over paper shades nothing. */
+  .sheet::backdrop {
+    background: rgba(6, 8, 16, 0.55);
+    backdrop-filter: blur(2px);
+  }
+
+  .sheet--on-ui {
+    background: var(--ui-surface);
+    color: var(--ui-ink);
+    border: 1px solid var(--ui-edge);
+  }
+
+  .sheet--on-stage {
+    background: var(--stage-plate);
+    color: var(--stage-ink);
+    border: 1px solid var(--stage-plate-edge);
+    border-radius: var(--stage-r-plate);
+    font-family: var(--stage-body);
+    backdrop-filter: blur(14px);
+  }
+
+  .sheet__body {
+    display: flex;
+    flex-direction: column;
+    max-height: inherit;
+    min-height: 0;
+  }
+
+  .sheet__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    padding: var(--sp-5) var(--sp-5) var(--sp-4);
+  }
+
+  .sheet__title {
+    font-family: var(--ui-display);
+    font-size: var(--fs-xl);
+    font-weight: 600;
+  }
+
+  .sheet--on-stage .sheet__title {
+    font-family: var(--stage-display);
+  }
+
+  .sheet__lede {
+    margin-top: 4px;
+    font-size: var(--fs-sm);
+    color: var(--ui-ink-mute);
+    line-height: var(--lh-snug);
+  }
+
+  .sheet--on-stage .sheet__lede {
+    color: var(--stage-ink-mute);
+  }
+
+  .sheet__x {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--ui-r-chip);
+    color: var(--ui-ink-mute);
+    font-size: var(--fs-sm);
+  }
+
+  .sheet__x:hover {
+    background: var(--ui-fill);
+    color: var(--ui-ink);
+  }
+
+  .sheet--on-stage .sheet__x {
+    color: var(--stage-ink-mute);
+  }
+
+  .sheet--on-stage .sheet__x:hover {
+    background: var(--stage-fill);
+    color: var(--stage-ink);
+  }
+
+  .sheet__main {
+    padding: 0 var(--sp-5) var(--sp-5);
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .sheet__foot {
+    display: flex;
+    gap: var(--sp-2);
+    justify-content: flex-end;
+    padding: var(--sp-4) var(--sp-5);
+    border-top: 1px solid var(--ui-hair);
+    background: var(--ui-surface-hi);
+  }
+
+  .sheet--on-stage .sheet__foot {
+    border-top-color: var(--stage-hair);
+    background: var(--stage-fill);
+  }
+}

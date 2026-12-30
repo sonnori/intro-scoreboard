@@ -26,7 +26,7 @@ class FakeStorage {
 globalThis.localStorage = new FakeStorage();
 
 const { blankLog, loadLog, saveLog, clearLog, appendEntry, undoLast, canUndo, numberEntries, toCsv } =
-  await import('../src/log.js');
+  await import('../src/core/log.js');
 
 /** A row the way award() writes one. */
 const row = (over = {}) => ({

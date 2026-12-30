@@ -23,7 +23,7 @@ class FakeStorage {
 }
 globalThis.localStorage = new FakeStorage();
 
-const { loadPlay, savePlay, clearPlay, applyPlay, extractPlay, blankPlay } = await import('../src/play.js');
+const { loadPlay, savePlay, clearPlay, applyPlay, extractPlay, blankPlay } = await import('../src/core/play.js');
 
 const board = () => ({
   name: 'เทป 12', mode: 'solo',

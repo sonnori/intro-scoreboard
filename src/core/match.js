@@ -1,62 +1,12 @@
-/** Match shape and rules. No DOM, no storage — persistence lives in api.js. */
-import { DEFAULT_THEME, themeById } from './themes.js';
-
-export const SWATCHES = [
-  '#12E3E3',
-  '#3B6BFF',
-  '#8B5CF6',
-  '#FF2E88',
-  '#FF4438',
-  '#FF8A1F',
-  '#FFC53D',
-  '#A3E635',
-  '#22C55E',
-  '#E9EEF9',
-];
-
-/** Solo players get a colour by position, so nobody has to pick eight of them. */
-export const SOLO_COLORS = [
-  '#3B6BFF',
-  '#FF4438',
-  '#12E3E3',
-  '#FFC53D',
-  '#A3E635',
-  '#FF2E88',
-  '#8B5CF6',
-  '#FF8A1F',
-];
-
-export const soloColor = (i) => SOLO_COLORS[i % SOLO_COLORS.length];
-
 /**
- * A colour for someone joining a solo match.
+ * What a match IS, and who is winning it.
  *
- * Solo colours belong to the person, not to the slot they stand in, so that
- * reordering the cards doesn't repaint everybody mid-show. Pick the first one
- * nobody is already wearing; once the palette is full they start to repeat,
- * which is still better than handing out a duplicate while a colour is free.
+ * Pure. No DOM, no storage, no network — persistence is data/session.js and
+ * core/play.js, and every rule below can be run against a table of numbers in
+ * a test, which is why they are all in one file with nothing else in it.
  */
-export function freeSoloColor(players) {
-  const taken = new Set(players.map((p) => p.color));
-  return SOLO_COLORS.find((c) => !taken.has(c)) || soloColor(players.length);
-}
-
-/**
- * Shortcuts are bound to physical key positions, not characters: an operator
- * running a Thai keyboard layout still gets Q W E R T where the caps say so.
- * KEYS is what we print on the card, CODES is what we listen for.
- */
-export const KEYS = {
-  a: ['Q', 'W', 'E', 'R', 'T'],
-  b: ['U', 'I', 'O', 'P', '['],
-  solo: ['Q', 'W', 'E', 'R', 'T', 'U', 'I', 'O'],
-};
-
-export const CODES = {
-  a: ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT'],
-  b: ['KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft'],
-  solo: ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyU', 'KeyI', 'KeyO'],
-};
+import { DEFAULT_THEME, themeById } from './themes.js';
+import { soloColor } from './palette.js';
 
 /**
  * What game this board is keeping score for.
@@ -133,6 +83,9 @@ export function rosterOf(state, key) {
   return key === 'solo' ? state.solo.players : state.teams[key].players;
 }
 
+/** Which rosters this match has. */
+export const rosterKeys = (state) => (state.mode === 'solo' ? ['solo'] : ['a', 'b']);
+
 /** Would `x` points beat `y` points under these rules? */
 function wins(x, y, { target, deuce, cap }) {
   if (x <= y) return false;
@@ -178,7 +131,12 @@ function evaluateSolo(state) {
     winnerName: winner ? players.find((p) => p.id === winner)?.name : '',
     matchPoints,
     deuceActive:
-      !r.track && r.deuce && !winner && ranked.length > 1 && top >= r.target - 1 && runnerUp >= r.target - 1,
+      !r.track &&
+      r.deuce &&
+      !winner &&
+      ranked.length > 1 &&
+      top >= r.target - 1 &&
+      runnerUp >= r.target - 1,
     key: winner ? `${winner}:${top}:${runnerUp}` : null,
   };
 }
@@ -224,4 +182,24 @@ export function makePlayer(name) {
     photo: '',
     points: 0,
   };
+}
+
+/**
+ * How far one side is ahead, as -1…+1.
+ *
+ * The arena's floor seam reads this, and so does nothing else — but it is a
+ * fact about the match, not about three.js, so it is derived here where it
+ * can be tested without a canvas.
+ */
+export function lead(view) {
+  if (view.mode === 'solo') {
+    const ranked = view.ranked || [];
+    if (ranked.length < 2) return 0;
+    const span = ranked[0].points + ranked[1].points;
+    if (!span) return 0;
+    return Math.max(-1, Math.min(1, (ranked[0].points - ranked[1].points) / span));
+  }
+  const span = view.a + view.b;
+  if (!span) return 0;
+  return Math.max(-1, Math.min(1, (view.a - view.b) / span));
 }

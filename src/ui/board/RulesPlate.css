@@ -1,0 +1,30 @@
+@layer components {
+  .plate {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: 8px var(--sp-4);
+    border: 1px solid var(--stage-plate-edge);
+    border-radius: var(--stage-r-plate);
+    background: var(--stage-plate);
+    font-size: var(--fs-sm);
+    color: var(--stage-ink-mute);
+    white-space: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .plate__game {
+    font-family: var(--stage-display);
+    font-weight: 700;
+    letter-spacing: var(--stage-label-tracking);
+    text-transform: var(--stage-label-case);
+    color: var(--stage-ink);
+  }
+
+  .plate__count {
+    font-variant-numeric: tabular-nums;
+    color: var(--stage-accent);
+    font-weight: 600;
+  }
+}

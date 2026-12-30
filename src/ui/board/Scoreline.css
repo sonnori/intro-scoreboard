@@ -1,0 +1,81 @@
+@layer components {
+  .scoreline {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--sp-4);
+    width: 100%;
+  }
+
+  .scoreline__side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    text-align: right;
+    min-width: 0;
+  }
+
+  .scoreline__side--b {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .scoreline__name {
+    font-family: var(--stage-display);
+    font-size: clamp(var(--fs-md), 1.6vw, var(--fs-xl));
+    font-weight: 600;
+    letter-spacing: var(--stage-label-tracking);
+    text-transform: var(--stage-label-case);
+    color: var(--stage-ink-mute);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .scoreline__pts {
+    font-family: var(--stage-display);
+    font-size: clamp(64px, 11vw, 168px);
+    font-weight: var(--stage-score-weight);
+    letter-spacing: var(--stage-score-tracking);
+    line-height: 0.92;
+    color: var(--team);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .scoreline__flag {
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: var(--stage-label-tracking);
+    text-transform: var(--stage-label-case);
+    color: var(--team);
+    min-height: 1.2em;
+  }
+
+  .scoreline__mid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-2);
+  }
+
+  .scoreline__v {
+    font-family: var(--stage-display);
+    font-size: clamp(24px, 3vw, 48px);
+    color: var(--stage-ink-mute);
+    opacity: 0.5;
+  }
+
+  .scoreline__deuce {
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: var(--stage-label-tracking);
+    text-transform: var(--stage-label-case);
+    color: var(--stage-accent-ink);
+    background: var(--stage-accent);
+    border-radius: var(--stage-r-chip);
+    padding: 4px 10px;
+    white-space: nowrap;
+  }
+}

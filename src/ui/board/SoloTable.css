@@ -1,0 +1,59 @@
+@layer components {
+  .solo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: min(620px, 100%);
+    margin: 0 auto;
+  }
+
+  .solo__row {
+    display: grid;
+    grid-template-columns: 28px 1fr auto auto;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: 7px var(--sp-3);
+    border-radius: var(--stage-r-chip);
+    background: var(--stage-fill);
+    border-left: 3px solid var(--team);
+  }
+
+  .solo__row.is-leader {
+    background: var(--stage-fill-hi);
+  }
+
+  .solo__place {
+    font-family: var(--stage-display);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--stage-ink-mute);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .solo__who {
+    font-size: var(--fs-md);
+    font-weight: 600;
+    color: var(--stage-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .solo__flag {
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: var(--stage-label-tracking);
+    text-transform: var(--stage-label-case);
+    color: var(--team);
+    white-space: nowrap;
+  }
+
+  .solo__pts {
+    font-family: var(--stage-display);
+    font-size: var(--fs-xl);
+    font-weight: var(--stage-score-weight);
+    line-height: 1;
+    color: var(--team);
+  }
+}

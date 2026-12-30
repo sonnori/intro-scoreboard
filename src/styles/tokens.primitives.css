@@ -1,0 +1,81 @@
+/*
+ * The scales. No colour, no semantics, nothing a theme may touch.
+ *
+ * Both families above are built out of these, which is why a card in the app
+ * and a card on the board are the same shape even when they share no colour.
+ */
+:root {
+  /* space — a 4px base, skipping the sizes nobody reached for */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  /* type */
+  --fs-xs: 11px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+  --fs-3xl: 38px;
+
+  --lh-tight: 1.15;
+  --lh-snug: 1.35;
+  --lh-normal: 1.6;
+
+  /* radius — the raw steps. Which step a card or chip uses is a theme's
+     business, so the mapping lives in the --ui-r-* / --stage-r-* names. */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --r-pill: 999px;
+
+  /* motion */
+  --t-fast: 120ms;
+  --t-mid: 200ms;
+  --t-slow: 360ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /*
+   * Layering, named so nobody has to guess what 40 was for.
+   *
+   * The stage is NEGATIVE, and that is load-bearing. Inside a stacking
+   * context a positioned child at z-index 0 paints ON TOP of every
+   * non-positioned descendant, however far down the document it sits. The
+   * canvas lives inside .board now, so at 0 it covered the scoreline — which
+   * has no position of its own — while the player cards survived only because
+   * they happen to be position: relative for the drag.
+   *
+   * At -1 the stage is behind everything in the board, and no component added
+   * later has to remember to position itself to be seen. The old app dodged
+   * this by hanging the canvas off <body> as a sibling; moving it inside is
+   * what made the rule matter.
+   */
+  --z-stage: -1;
+  --z-board: 1;
+  --z-rail: 10;
+  --z-drawer: 20;
+  --z-scrim: 30;
+  --z-sheet: 40;
+  --z-toast: 50;
+
+  /*
+   * How wide one digit is.
+   *
+   * None of the four display faces ships tabular figures, so a score going
+   * from 9 to 10 to 9 would jog sideways on camera. Every figure is rendered
+   * in a cell of exactly this width — see <Figures> — and the number stays
+   * put. Measured in ch of the face in question, not guessed in px.
+   */
+  --figure-cell: 1ch;
+}

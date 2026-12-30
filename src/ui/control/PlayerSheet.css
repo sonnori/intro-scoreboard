@@ -1,0 +1,169 @@
+@layer components {
+  .psheet {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-5);
+  }
+
+  .psheet__h {
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: var(--stage-label-tracking);
+    text-transform: var(--stage-label-case);
+    color: var(--stage-ink-mute);
+    margin-bottom: var(--sp-3);
+  }
+
+  .psheet__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: var(--sp-3);
+    max-height: 270px;
+    overflow-y: auto;
+    padding-bottom: 2px;
+  }
+
+  .psheet__person {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: var(--sp-2);
+    border-radius: var(--stage-r-card);
+    border: 1px solid transparent;
+    transition:
+      border-color var(--t-fast) var(--ease),
+      background var(--t-fast) var(--ease);
+  }
+
+  .psheet__person:hover {
+    border-color: var(--stage-edge);
+    background: var(--stage-fill);
+  }
+
+  .psheet__who {
+    font-size: var(--fs-xs);
+    color: var(--stage-ink);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .psheet__form {
+    padding-top: var(--sp-4);
+    border-top: 1px solid var(--stage-hair);
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+  }
+
+  .psheet__row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-4);
+  }
+
+  .psheet__fields {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+  }
+
+  .psheet__photoActs {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+  }
+
+  .psheet__file {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: var(--stage-r-chip);
+    border: 1px solid var(--stage-edge);
+    background: var(--stage-fill);
+    color: var(--stage-ink);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .psheet__file:hover {
+    border-color: var(--stage-edge-hi);
+  }
+
+  .psheet__swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+  }
+
+  .psheet__swatch {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--swatch);
+    border: 2px solid transparent;
+    box-shadow: 0 0 0 1px var(--stage-edge);
+    transition: transform var(--t-fast) var(--ease);
+  }
+
+  .psheet__swatch:hover {
+    transform: scale(1.12);
+  }
+
+  .psheet__swatch.is-on {
+    border-color: var(--stage-plate);
+    box-shadow: 0 0 0 2px var(--swatch);
+  }
+
+  /* The sheet's own fields live on the board, so they read the board's ink —
+     the app's token family stops at the front door. */
+  .sheet--on-stage .field__label {
+    color: var(--stage-ink-mute);
+  }
+
+  .sheet--on-stage .input {
+    background: var(--stage-well);
+    border-color: var(--stage-edge);
+    color: var(--stage-ink);
+    border-radius: var(--stage-r-chip);
+  }
+
+  .sheet--on-stage .input:hover {
+    border-color: var(--stage-edge-hi);
+  }
+
+  .sheet--on-stage .field__hint,
+  .sheet--on-stage .toggle__hint {
+    color: var(--stage-ink-mute);
+  }
+
+  .sheet--on-stage .toggle__box {
+    background: var(--stage-well);
+    border-color: var(--stage-edge);
+  }
+
+  .sheet--on-stage .toggle__box::after {
+    background: var(--stage-ink-mute);
+  }
+
+  .sheet--on-stage .toggle__box:checked {
+    background: var(--stage-accent);
+    border-color: var(--stage-accent);
+  }
+
+  .sheet--on-stage .toggle__box:checked::after {
+    background: var(--stage-accent-ink);
+  }
+
+  @media (max-width: 560px) {
+    .psheet__row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+}

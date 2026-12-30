@@ -1,0 +1,83 @@
+@layer components {
+  .board {
+    position: relative;
+    z-index: var(--z-board);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .board__main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(var(--sp-5), 3vh, var(--sp-10));
+    padding: var(--sp-5) var(--sp-5) var(--sp-8);
+    min-height: 0;
+  }
+
+  .board__sides {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(var(--sp-5), 4vw, var(--sp-12));
+    width: 100%;
+    align-items: start;
+  }
+
+  .board__side {
+    min-width: 0;
+  }
+
+  .board__foot {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+
+  @media (max-width: 760px) {
+    .board__sides {
+      grid-template-columns: 1fr;
+      gap: var(--sp-6);
+    }
+  }
+
+  /* ── what the page says when there is no board ──────── */
+  .board--say {
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-3);
+    text-align: center;
+    padding: var(--sp-8);
+  }
+
+  .board__big {
+    font-family: var(--stage-display);
+    font-size: var(--fs-2xl);
+    font-weight: 700;
+    color: var(--stage-ink);
+  }
+
+  .board__small {
+    font-size: var(--fs-md);
+    color: var(--stage-ink-mute);
+  }
+
+  .board__home {
+    margin-top: var(--sp-3);
+    padding: 9px 16px;
+    border-radius: var(--stage-r-chip);
+    border: 1px solid var(--stage-edge);
+    background: var(--stage-fill);
+    color: var(--stage-ink);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .board__home:hover {
+    border-color: var(--stage-edge-hi);
+  }
+}

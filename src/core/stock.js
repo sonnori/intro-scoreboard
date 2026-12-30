@@ -1,5 +1,5 @@
 /**
- * The photos folder, read at build time.
+ * The photos folder, read at build time — the faces that ship with the build.
  *
  * A browser can't list a directory, so Vite walks `photos/` while building and
  * bakes the result in here. Drop files in the folder, build, and they show up
@@ -14,7 +14,7 @@ const files = import.meta.glob('/photos/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}'
   import: 'default',
 });
 
-export const PHOTOS = Object.entries(files)
+export const STOCK = Object.entries(files)
   .map(([path, url]) => ({
     name: decodeURIComponent(path.split('/').pop().replace(/\.[^.]+$/, '')),
     url,

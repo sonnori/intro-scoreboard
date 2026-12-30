@@ -2133,11 +2133,6 @@ body.on-home {
   padding-bottom: 4px;
 }
 
-/* Signed in but not on the list: the address is the thing to act on. */
-.home__who--out {
-  color: var(--bad);
-}
-
 /* The console: one panel that does the only thing this page is for. */
 .home__make {
   position: relative;

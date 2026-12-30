@@ -7,16 +7,41 @@ rules_version = '2';
 // out, at the worst possible moment. So reading is open to anyone with the
 // link — the same position the board has been in all along.
 //
-// Changing anything needs a signed-in Google account whose address is listed
-// in `allowlist`. Firebase says "this really is that person"; the allowlist
-// decides whether that person works here. The crew sign in with personal Gmail
-// as well as company mail, so checking the domain is not enough.
+// Changing anything needs the crew code. The code is the password of one
+// shared Firebase account, so Firebase checks it here, on its servers — a code
+// checked by the page itself is a code anyone walks straight past with the
+// devtools open, and the web config in the bundle is public by design.
+//
+// The allowlist stays the switch. It holds exactly one address now, the shared
+// account's, and removing that entry shuts the door without anyone touching a
+// password or a deploy.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function listed() {
+    // What counts as proof depends on which door they came through.
+    //
+    // A password sign-in is proved by the password; the account's address is
+    // never a mailbox and could not be verified even in principle. An OAuth
+    // sign-in proves nothing until the provider says the address is verified,
+    // because anybody can make an unverified account claiming an address that
+    // happens to be on this list.
+    //
+    // Both doors are spelled out even though only the first is open today, so
+    // that switching Google back on in the console cannot quietly reopen the
+    // second one unguarded.
+    //
+    // Every lookup goes through `get` with a default: a plain `token.x` on a
+    // claim the token does not carry is an error, and an error inside an `||`
+    // takes the whole rule down with it.
+    function proven() {
       return request.auth != null
-        && request.auth.token.email_verified == true
+        && request.auth.token.get('email', '') != ''
+        && (request.auth.token.get('email_verified', false) == true
+          || request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'password');
+    }
+
+    function listed() {
+      return proven()
         && exists(/databases/$(database)/documents/allowlist/$(request.auth.token.email));
     }
 
@@ -75,7 +100,8 @@ service cloud.firestore {
     // The allowlist itself is never writable from the app, at any level. It is
     // edited in the Firebase console, by somebody who already has the keys to
     // the project. An app that can grant itself access is an app one bug away
-    // from granting everyone access.
+    // from granting everyone access — and now that one entry stands for the
+    // whole crew, an app that could write here could hand itself the studio.
     //
     // Readable only to those already on it, so the crew list is not public.
     match /allowlist/{email} {

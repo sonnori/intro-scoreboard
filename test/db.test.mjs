@@ -12,12 +12,17 @@
  */
 process.env.FIREBASE_EMULATOR = '1';
 
-import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
+import {
+  GoogleAuthProvider,
+  createUserWithEmailAndPassword,
+  signInWithCredential,
+  signOut,
+} from 'firebase/auth';
 import { collection, getDocs } from 'firebase/firestore';
 
 const PROJECT = 'rgf-scoreboard';
 const REST = `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents`;
-const CREW = 'crew-test@example.com';
+const CREW_GOOGLE = 'crew-test@example.com';
 
 let pass = 0;
 let fail = 0;
@@ -33,7 +38,11 @@ const ok = (what, cond) => is(what, Boolean(cond), true);
 await fetch(`http://127.0.0.1:8080/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, {
   method: 'DELETE',
 });
-await fetch(`${REST}/allowlist/${CREW}`, {
+// And the accounts, so the shared one below can be created again. `npm run
+// test:db` starts a clean emulator, but a developer running this file against
+// one that is already up would otherwise pass exactly once.
+await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
+await fetch(`${REST}/allowlist/${CREW_GOOGLE}`, {
   method: 'PATCH',
   headers: { authorization: 'Bearer owner', 'content-type': 'application/json' },
   body: JSON.stringify({ fields: { name: { stringValue: 'ทีมงานทดสอบ' } } }),
@@ -42,13 +51,96 @@ await fetch(`${REST}/allowlist/${CREW}`, {
 const { auth } = await import('../src/firebase.js');
 const db = await import('../src/db.js');
 const { defaults } = await import('../src/store.js');
+const { CREW, signIn, explain } = await import('../src/auth.js');
+
+/*
+ * The door the crew actually come through.
+ *
+ * The code here is a throwaway for this emulator run and has nothing to do
+ * with the real one, which lives only as the password of the shared account
+ * in the Firebase console. Writing the real code into a public repository
+ * would undo the entire reason the password is checked by Firebase instead
+ * of by the page.
+ */
+const TEST_CODE = 'emulator-only-0000';
+
+console.log('\nรหัสทีมงาน');
+await fetch(`${REST}/allowlist/${CREW}`, {
+  method: 'PATCH',
+  headers: { authorization: 'Bearer owner', 'content-type': 'application/json' },
+  body: JSON.stringify({ fields: { name: { stringValue: 'บัญชีกลาง' } } }),
+});
+await createUserWithEmailAndPassword(auth, CREW, TEST_CODE);
+await signOut(auth);
+
+await signIn(TEST_CODE);
+ok('รหัสถูก เข้าได้', auth.currentUser?.email === CREW);
+ok('อีเมลของบัญชีกลางยืนยันไม่ได้ ซึ่งไม่เป็นไร เพราะกฎรับรหัสผ่านเป็นหลักฐาน', auth.currentUser?.emailVerified === false);
+
+const gated = await db.createBoard('เทปที่สร้างด้วยรหัส');
+ok('เข้าด้วยรหัสแล้วสร้างกระดานได้จริง ไม่ใช่แค่ปุ่มเปลี่ยนสี', Boolean(gated));
+
+await signOut(auth);
+let refused = null;
+try {
+  await signIn('ไม่ใช่รหัสนี้');
+} catch (err) {
+  refused = err;
+}
+ok('รหัสผิดเข้าไม่ได้', refused !== null);
+is('บอกเป็นภาษาคนว่ารหัสไม่ถูก', explain(refused), 'รหัสไม่ถูก ลองใหม่อีกที');
+ok('รหัสผิดแล้วยังไม่ได้เข้า', auth.currentUser === null);
+
+/*
+ * The whole door, not just the lock.
+ *
+ * `login` once answered a tick after Firebase did and read an allowlist flag
+ * that the account watcher had not finished writing, so a crew member with
+ * the right code was told the console was set up wrong. It is right every
+ * time or it is a bug that only shows up when the network is slow — which,
+ * in a studio, is when it will show up.
+ */
+const api = await import('../src/api.js');
+let went = null;
+try {
+  went = await api.login(TEST_CODE);
+} catch (err) {
+  went = err;
+}
+is('รหัสถูกแล้ว login ผ่านเลย ไม่ไปโดนข้อความ allowlist', went, true);
+ok('login บอกว่าปลดล็อกแล้วจริง', api.api.authed === true && api.api.notListed === false);
+
+await api.logout();
+let turned = null;
+try {
+  await api.login('รหัสมั่ว');
+} catch (err) {
+  turned = err;
+}
+is('รหัสผิดผ่าน login ก็ได้ข้อความเดียวกัน', turned?.message, 'รหัสไม่ถูก ลองใหม่อีกที');
+ok('รหัสผิดแล้ว login ไม่ปลดล็อกให้', api.api.authed === false);
+await signIn(TEST_CODE);
+
+await fetch(`http://127.0.0.1:8080/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, {
+  method: 'DELETE',
+});
+await fetch(`${REST}/allowlist/${CREW}`, {
+  method: 'PATCH',
+  headers: { authorization: 'Bearer owner', 'content-type': 'application/json' },
+  body: JSON.stringify({ fields: { name: { stringValue: 'บัญชีกลาง' } } }),
+});
+await fetch(`${REST}/allowlist/${CREW_GOOGLE}`, {
+  method: 'PATCH',
+  headers: { authorization: 'Bearer owner', 'content-type': 'application/json' },
+  body: JSON.stringify({ fields: { name: { stringValue: 'ทีมงานทดสอบ' } } }),
+});
 
 // The Auth emulator accepts an unsigned JSON payload where a real ID token
 // would go. Nothing here is a credential; it is the emulator's own test hook.
 await signInWithCredential(
   auth,
   GoogleAuthProvider.credential(
-    JSON.stringify({ sub: 'crew-1', email: CREW, email_verified: true }),
+    JSON.stringify({ sub: 'crew-1', email: CREW_GOOGLE, email_verified: true }),
   ),
 );
 

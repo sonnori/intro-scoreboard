@@ -8,28 +8,42 @@
  *   node test/seed-emulator.mjs
  */
 process.env.FIREBASE_EMULATOR = '1';
-import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 const PROJECT = 'rgf-scoreboard';
-const CREW = 'po@example.com';
 
+/**
+ * The code to type into the emulator's own copy of the app.
+ *
+ * A local fixture, nothing else. The real one is never in this repository —
+ * it exists only as the password of the shared account in the Firebase
+ * console, which is the entire reason Firebase checks it instead of the page.
+ * Do not paste this into the console.
+ */
+const DEV_CODE = 'dev-code-not-the-real-one';
+
+const { auth } = await import('../src/firebase.js');
+const db = await import('../src/db.js');
+const { defaults } = await import('../src/store.js');
+const { CREW } = await import('../src/auth.js');
+
+// Start from no accounts, so the shared one always ends up holding the code
+// printed at the end — db.test.mjs leaves one behind with a different
+// password, and seeding on top of that fails in a way nobody enjoys reading.
+await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
+
+// The allowlist, the way the console does it: straight past the rules, which
+// is the only way in — nothing in the app can write this collection.
 await fetch(
   `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/allowlist/${CREW}`,
   {
     method: 'PATCH',
     headers: { authorization: 'Bearer owner', 'content-type': 'application/json' },
-    body: JSON.stringify({ fields: { name: { stringValue: 'โป' } } }),
+    body: JSON.stringify({ fields: { name: { stringValue: 'บัญชีกลาง' } } }),
   },
 );
 
-const { auth } = await import('../src/firebase.js');
-const db = await import('../src/db.js');
-const { defaults } = await import('../src/store.js');
-
-await signInWithCredential(
-  auth,
-  GoogleAuthProvider.credential(JSON.stringify({ sub: 'po', email: CREW, email_verified: true })),
-);
+await createUserWithEmailAndPassword(auth, CREW, DEV_CODE);
 
 const id = await db.createBoard('เทป 12 — ทายอินโทร');
 const s = defaults();
@@ -48,4 +62,6 @@ await db.saveBoard(id, s, 'เทป 12 — ทายอินโทร');
 await db.createBoard('ซ้อมก่อนถ่าย ศุกร์นี้');
 
 console.log(id);
+console.log(`รหัสสำหรับปลดล็อกบน emulator: ${DEV_CODE}`);
+console.log('(ของจริงอยู่ใน Firebase Console เท่านั้น ไม่เคยอยู่ในรีโปนี้)');
 process.exit(0);

@@ -16,6 +16,7 @@ import {
   freeSoloColor,
 } from './store.js';
 import { numberEntries, toCsv } from './log.js';
+import { startGate, unlock } from './gate.js';
 import * as net from './api.js';
 import { startHome } from './home.js';
 import { PHOTOS } from './photos.js';
@@ -96,7 +97,7 @@ buildThemePicker();
  */
 function requireSetup() {
   if (net.api.authed) return true;
-  openLogin();
+  askForCode();
   return false;
 }
 
@@ -1661,34 +1662,26 @@ function loadPreset(preset) {
 
 /* ── control access ────────────────────────────────────── */
 
-const loginSheet = $('loginSheet');
-
-function openLogin() {
-  $('loginError').hidden = true;
-  loginSheet.showModal();
+async function askForCode() {
+  if (!(await unlock())) return false;
+  applyAccess();
+  render();
+  return true;
 }
-
-$('loginForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  try {
-    await net.login();
-    loginSheet.close();
-    applyAccess();
-    render();
-  } catch (err) {
-    const box = $('loginError');
-    box.textContent = err.message;
-    box.hidden = false;
-  }
-});
-
-$('cancelLogin').addEventListener('click', () => loginSheet.close());
 
 $('lockBtn').addEventListener('click', async () => {
   if (net.api.authed) {
     await net.logout();
     applyAccess();
-  } else openLogin();
+    render();
+  } else if (await askForCode()) {
+    // Straight into the drawer. Nobody unlocks a board to admire the lock —
+    // the only thing the code buys is the setup panel, and while the board is
+    // locked the button that opens it is hidden, so without this they would
+    // type the code and then have to hunt for a button that was not there a
+    // second ago.
+    openDrawer(true);
+  }
 });
 
 function applyAccess() {
@@ -1699,20 +1692,25 @@ function applyAccess() {
     // out when an edit fails to travel.
     label.hidden = false;
     label.textContent = 'ต่อฐานข้อมูลไม่ได้ — ใช้สำเนาในเครื่องนี้';
-  } else if (net.api.strangerEmail) {
+  } else if (net.api.notListed) {
+    // The code was right. Retyping it will not help, so do not let the screen
+    // imply that it might.
     label.hidden = false;
-    label.textContent = `${net.api.strangerEmail} ยังไม่อยู่ในรายชื่อ`;
+    label.textContent = 'บัญชีกลางยังไม่อยู่ใน allowlist';
   } else {
     label.hidden = true;
   }
   $('lockBtn').hidden = false;
-  $('lockBtn').textContent = net.api.authed ? 'ออกจากระบบ' : 'เข้าสู่ระบบ';
+  $('lockBtn').textContent = net.api.authed ? 'ล็อก' : 'ปลดล็อก';
   document.body.classList.toggle('locked', !net.api.authed);
 }
 
 /* ── boot ──────────────────────────────────────────────── */
 
 (async () => {
+  // One code box serves both pages, so it is wired before the route is read.
+  startGate();
+
   // No board id in the URL means the front door, not a scoreboard. The two
   // share one page because Vite builds a single entry; the route decides.
   if (!net.boardIdFromUrl()) {

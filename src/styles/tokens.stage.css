@@ -71,6 +71,12 @@
 
   /* the furniture */
   --stage-rail-h: 92px;
+
+  /* How wide one person's card is. A real lever, not a hint: a look that
+     wants six faces across a panel sets this and the roster reflows. It was
+     read as var(--card-w, <default>) from two files and declared nowhere, so
+     the fallback was the only value it ever had and no theme could move it. */
+  --stage-card-w: clamp(148px, 11vw, 212px);
 }
 
 /*

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'preact/hooks';
 import './Face.css';
 
 /**
@@ -17,18 +18,39 @@ import './Face.css';
  * much of the photo you can see.
  *
  * Do not reintroduce an outward box-shadow here. That is the bug.
+ *
+ * A photo that fails to load falls back to the letter. Having a URL is not
+ * the same as having a picture: a file renamed in photos/, a board carrying
+ * a path from an older build, a slow phone that gives up — any of them left
+ * a broken <img> in the ring and an empty circle on the screen, because the
+ * choice between photo and letter was made once, from whether a URL existed
+ * at all. On a stage that is somebody with no face at the moment they score.
  */
 export function Face({ photo, name, color, size }) {
   const initial = (name || '?').trim().charAt(0) || '?';
+  const [broken, setBroken] = useState(false);
+
+  // A different photo deserves its own chance; otherwise one failure would
+  // stick to the seat and every later picture in it would show as a letter.
+  useEffect(() => setBroken(false), [photo]);
+
+  const shot = photo && !broken;
   return (
     <div
       class="face"
       style={{ '--team': color, '--face-size': size }}
-      data-has-photo={photo ? 'yes' : 'no'}
+      data-has-photo={shot ? 'yes' : 'no'}
     >
       <div class="face__inner">
-        {photo ? (
-          <img class="face__shot" src={photo} alt="" loading="lazy" decoding="async" />
+        {shot ? (
+          <img
+            class="face__shot"
+            src={photo}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => setBroken(true)}
+          />
         ) : (
           <span class="face__letter">{initial}</span>
         )}

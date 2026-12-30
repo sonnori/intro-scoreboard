@@ -20,6 +20,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { themes as THEMES } from '../src/core/themes.js';
 
 const ok = (c, m) => {
   console.log(`${c ? '  ✓' : '  ✗ ล้มเหลว:'} ${m}`);
@@ -38,6 +39,16 @@ function allCss(dir, found = []) {
 }
 
 const files = allCss(root);
+
+/** Every source file under src/ whose name matches, e.g. the components. */
+function allSrc(dir, re, found = []) {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) allSrc(path, re, found);
+    else if (re.test(name)) found.push(path);
+  }
+  return found;
+}
 const read = (p) => readFileSync(p, 'utf8');
 const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, ''); // comments may name anything
 
@@ -103,6 +114,38 @@ console.log('\nทุกโทเค็นที่มีคนอ่าน ต�
   ok(missing.length === 0, `ไม่มีไฟล์ไหนอ่านโทเค็นที่ไม่มีอยู่ — ${missing.join(' · ') || 'ครบทุกตัว'}`);
 }
 
+console.log('\nโทเค็นที่ไม่มีอยู่ต้องไม่ถูกอ่าน ไม่ว่าตระกูลไหน');
+
+{
+  // The bug this guards, and it is not hypothetical: looks/battle.css asked
+  // for --sp-7 in a clamp(). The scale goes 1 2 3 4 5 6 8 10 — there is no 7.
+  // One bad name inside clamp() takes the WHOLE declaration with it, so the
+  // column-gap silently became 0, the flip tile sat flush against the team
+  // name, and its 5px overhang painted over the last glyph. Nothing warned:
+  // the check above only knew --ui-* and --stage-*.
+  //
+  // Some names are set from JS, on the element — style={{ '--team': color }}
+  // — and so are declared nowhere in CSS. Read them out of the components
+  // rather than keeping a list here: a hand-kept allowlist is one more thing
+  // to forget, and forgetting it would make this assertion cry wolf until
+  // somebody turned it off.
+  const declared = new Set();
+  for (const f of allSrc(root, /\.jsx?$/)) {
+    for (const m of read(f).matchAll(/['"](--[a-z0-9-]+)['"]\s*:/g)) declared.add(m[1]);
+  }
+  for (const f of files) {
+    for (const m of strip(read(f)).matchAll(/(--[a-z0-9-]+)\s*:/g)) declared.add(m[1]);
+  }
+
+  const orphans = [];
+  for (const f of files) {
+    for (const m of strip(read(f)).matchAll(/var\((--[a-z0-9-]+)/g)) {
+      if (!declared.has(m[1])) orphans.push(`${f.slice(root.length)} → ${m[1]}`);
+    }
+  }
+  ok(orphans.length === 0, `ทุก var() ชี้ไปที่ชื่อที่มีจริง — ${[...new Set(orphans)].join(' · ') || 'ครบทุกตัว'}`);
+}
+
 console.log('\nทุกธีมตอบครบเท่าที่มันตั้งใจจะตอบ');
 
 {
@@ -148,6 +191,26 @@ console.log('\nทุกธีมต้องยืนด้วยตัวเ�
   ok(gaps.length === 0, `ทุกธีมระบุสี่ค่านั้นเอง — ${gaps.join(' · ') || 'ครบทุกธีม'}`);
 }
 
+console.log('\nทุกธีมต้องมีที่อยู่ของเลย์เอาต์ตัวเอง');
+
+{
+  // Why this exists: the rewrite shipped a themes.css of nothing but custom
+  // properties, and a theme that can only set properties can only recolour.
+  // สกอร์แบทเทิล lost its panels, its flip tiles and its ribbons that way —
+  // 294 lines of layout became 53 lines of palette and every test passed.
+  // A theme is a LAYOUT. This fails if one has nowhere to put it.
+  const index = read(join(root, 'styles/index.css'));
+  const missing = [];
+  for (const t of THEMES) {
+    const path = join(root, `styles/looks/${t.id}.css`);
+    let exists = true;
+    try { readFileSync(path, 'utf8'); } catch { exists = false; }
+    if (!exists) missing.push(`${t.id} ไม่มีไฟล์ looks/${t.id}.css`);
+    else if (!index.includes(`./looks/${t.id}.css`)) missing.push(`${t.id} มีไฟล์แต่ index.css ไม่ได้ import`);
+  }
+  ok(missing.length === 0, `ทุกธีมมีไฟล์เลย์เอาต์ของตัวเองและถูก import — ${missing.join(' · ') || 'ครบทุกธีม'}`);
+}
+
 console.log('\nฉาก 3 มิติต้องอยู่หลังทุกอย่างบนกระดาน');
 
 {
@@ -171,7 +234,17 @@ console.log('\nชั้นของ CSS ต้องเขียนไว้ช
 
 {
   const index = read(join(root, 'styles/index.css'));
-  ok(/@layer reset, tokens, base, layout, components, utilities;/.test(index), 'ประกาศลำดับชั้นไว้ที่ไฟล์แรก');
+  ok(
+    /@layer reset, tokens, base, layout, components, looks, utilities;/.test(index),
+    'ประกาศลำดับชั้นไว้ที่ไฟล์แรก และ looks อยู่หลัง components',
+  );
+
+  // A look has to be able to override the components it is re-laying out.
+  const order = index.match(/@layer ([^;]+);/)[1].split(',').map((s2) => s2.trim());
+  ok(
+    order.indexOf('looks') > order.indexOf('components'),
+    `looks มาหลัง components ไม่งั้นธีมจัดเลย์เอาต์ใหม่ไม่ได้ — ${order.join(' → ')}`,
+  );
 
   // Component CSS is imported by its component, not by index.css, so each one
   // has to put itself in the layer or it would outrank everything.

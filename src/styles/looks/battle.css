@@ -1,0 +1,297 @@
+/*
+ * สกอร์แบทเทิล — a printed title card on a lit page.
+ *
+ * This file is the proof that a theme here is a LAYOUT. Not one rule below
+ * recolours something อารีน่า already drew in a different hue; they move the
+ * score onto the team's own panel, stand the two panels side by side with
+ * each team's roster directly beneath it, and put the whole thing on paper.
+ * อารีน่า floats a scoreline over a 3D floor and hangs both rosters under it.
+ * Same markup, same components, two boards that do not look related.
+ *
+ * It needs no markup of its own. The tiles are the figure cells <Figures>
+ * already writes, the panels are the scoreline's two sides, and the ribbons
+ * are the empty .look canvas wearing a coat.
+ */
+
+/* ══ the page ══════════════════════════════════════════════════════════ */
+
+[data-theme='battle'] .look {
+  /* A woven tint, not a texture: two hairline grids crossing at 45° so flat
+     cream does not read as blown-out white on camera. Kept under 4% or it
+     moirés against the scan lines. */
+  background:
+    repeating-linear-gradient(45deg, rgba(16, 30, 53, 0.022) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(-45deg, rgba(16, 30, 53, 0.022) 0 1px, transparent 1px 7px);
+}
+
+/* Corner ribbons, the way a title card's run off the frame. One pseudo a
+   side, over-tall so the diagonal never shows an end, and masked so the
+   bands are gone before they reach anything that has to be read. */
+[data-theme='battle'] .look::before,
+[data-theme='battle'] .look::after {
+  content: '';
+  position: absolute;
+  top: -20vh;
+  bottom: -20vh;
+  width: clamp(76px, 9vw, 190px);
+  --gold-band: #ffce4b;
+  background: repeating-linear-gradient(
+    -54deg,
+    var(--ribbon) 0 1.9vw,
+    color-mix(in srgb, var(--ribbon) 50%, #ffffff) 1.9vw 2.5vw,
+    transparent 2.5vw 4.1vw,
+    var(--gold-band) 4.1vw 4.5vw,
+    transparent 4.5vw 8.2vw
+  );
+  -webkit-mask-image: linear-gradient(var(--mask-dir), #000 0%, rgba(0, 0, 0, 0.42) 34%, transparent 86%);
+  mask-image: linear-gradient(var(--mask-dir), #000 0%, rgba(0, 0, 0, 0.42) 34%, transparent 86%);
+}
+
+[data-theme='battle'] .look::before {
+  left: 0;
+  --ribbon: #0969d8;
+  --mask-dir: to right;
+}
+
+[data-theme='battle'] .look::after {
+  right: 0;
+  --ribbon: #e63631;
+  --mask-dir: to left;
+}
+
+/* ══ the board, re-laid out ════════════════════════════════════════════ */
+
+/*
+ * Each team gets a column: its panel, then its own people under it. อารีน่า
+ * reads top-to-bottom (one scoreline, then everyone); this reads
+ * left-to-right (two teams, each entire). Scoring is the same act in both,
+ * but here your eye never has to travel between a number and the faces it
+ * belongs to.
+ *
+ * display: contents is what makes it possible without touching the markup:
+ * it dissolves the two wrapper boxes so the panels and the rosters land on
+ * THIS grid. A theme that cannot do this can only ever recolour.
+ */
+[data-theme='battle'] .board:not(.board--solo) .board__main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas:
+    'panel-a panel-b'
+    'team-a  team-b'
+    'foot    foot';
+  column-gap: clamp(var(--sp-4), 2.4vw, var(--sp-10));
+  row-gap: clamp(var(--sp-4), 2.2vh, var(--sp-8));
+}
+
+/* People sit directly under their own panel, not floating in the middle of
+   the column — the free height goes to the row the rules plate ends up in,
+   which is the only row that can spare it. */
+[data-theme='battle'] .board__side { align-self: start; }
+[data-theme='battle'] .board__foot { align-self: end; }
+
+[data-theme='battle'] .board:not(.board--solo) .scoreline,
+[data-theme='battle'] .board:not(.board--solo) .board__sides {
+  display: contents;
+}
+
+[data-theme='battle'] .scoreline__side { grid-area: panel-a; }
+[data-theme='battle'] .scoreline__side--b { grid-area: panel-b; }
+[data-theme='battle'] .board__side:nth-child(1) { grid-area: team-a; }
+[data-theme='battle'] .board__side:nth-child(2) { grid-area: team-b; }
+[data-theme='battle'] .board__foot { grid-area: foot; }
+
+/* The dash between two scores means nothing once each score is on its own
+   panel — the gap says it. */
+[data-theme='battle'] .scoreline__mid { display: none; }
+
+/* On a phone the columns become one, and a team stays whole: panel, its
+   people, then the other team. Not all panels and then all people. */
+@media (max-width: 760px) {
+  [data-theme='battle'] .board:not(.board--solo) .board__main {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-template-areas:
+      'panel-a'
+      'team-a'
+      'panel-b'
+      'team-b'
+      'foot';
+  }
+}
+
+/* ══ the team, as a lit panel ══════════════════════════════════════════ */
+
+/*
+ * The score sits ON the team's colour. That single move is what makes this
+ * read as a title card rather than a web page with a coloured heading. Name
+ * at the outer edge, tiles at the inner one, so the two scores meet in the
+ * middle of the screen with the names bookending them.
+ */
+[data-theme='battle'] .scoreline__side {
+  display: grid;
+  /* Both columns hug their content and the pair is pushed to the INNER edge,
+     so the two scores land either side of the screen's centre line with the
+     names just outside them. Stretching them apart — name at the far outer
+     edge, score at the far inner one — left 450px of flat colour in between
+     and read as a gap rather than as a title card. */
+  grid-template-columns: auto auto;
+  justify-content: end;
+  grid-template-areas:
+    'name  score'
+    'flag  score';
+  align-items: center;
+  column-gap: clamp(var(--sp-3), 1.8vw, var(--sp-6));
+  /* Room for the tiles to clear the bulb rows top and bottom. */
+  padding: clamp(18px, 2.2vw, 30px) clamp(16px, 2.2vw, 30px);
+  border-radius: var(--stage-r-plate);
+  background: linear-gradient(
+    158deg,
+    color-mix(in srgb, var(--team) 82%, #ffffff) 0%,
+    var(--team) 42%,
+    color-mix(in srgb, var(--team) 74%, #000000) 100%
+  );
+  box-shadow:
+    0 1.1em 2.2em -1.3em rgba(16, 30, 53, 0.65),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+  /* row-gap only. A `gap: 0` here would silently wipe the column-gap set
+     above — the tile then sits flush against the name and its 5px overhang
+     paints straight over the last glyph. */
+  row-gap: 0;
+}
+
+[data-theme='battle'] .scoreline__side--b {
+  justify-content: start;
+  grid-template-areas:
+    'score  name'
+    'score  flag';
+  text-align: right;
+}
+
+/* Bulb rows along the top and bottom edge. A repeated radial gradient, not
+   markup: the panel already has two free pseudo-elements. */
+[data-theme='battle'] .scoreline__side::before,
+[data-theme='battle'] .scoreline__side::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 7px;
+  background-image: radial-gradient(
+    circle at center,
+    rgba(255, 252, 232, 0.95) 0 1.4px,
+    rgba(255, 206, 75, 0.75) 1.4px 2.6px,
+    transparent 2.7px
+  );
+  background-size: 19px 7px;
+  background-repeat: repeat-x;
+  pointer-events: none;
+}
+
+[data-theme='battle'] .scoreline__side::before { top: 5px; }
+[data-theme='battle'] .scoreline__side::after { bottom: 5px; }
+
+[data-theme='battle'] .scoreline__name {
+  grid-area: name;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: clamp(var(--fs-md), 1.5vw, var(--fs-xl));
+  text-shadow: 0 2px 10px rgba(16, 30, 53, 0.35);
+}
+
+[data-theme='battle'] .scoreline__flag {
+  grid-area: flag;
+  margin-top: 4px;
+  color: #fff6da;
+  opacity: 0.92;
+}
+
+/* The score is what the camera is pointed at and what the room reads from
+   the back. On a 1366-wide board this is ~123px against a name at ~20px:
+   the ratio is the point, not the number. */
+[data-theme='battle'] .scoreline__pts {
+  grid-area: score;
+  font-size: clamp(64px, 9vw, 150px);
+  line-height: 1;
+  color: #fff6da;
+}
+
+/* ══ the score, on flip-board tiles ════════════════════════════════════ */
+
+/*
+ * The glyph is brass, the tile behind it is steel.
+ *
+ * The numeral has to be real ink rather than a background clipped to the
+ * text: within one stacking context an element's background paints BEFORE
+ * its negative-z children, so a clipped-background glyph would be buried by
+ * its own tile. Ink paints after them, which is the whole trick.
+ */
+[data-theme='battle'] .scoreline__pts .figure {
+  position: relative;
+  /* Its own stacking context, so the tile below can sit at z-index -1 and
+     still land above the panel's colour rather than behind it. */
+  isolation: isolate;
+  width: 0.72em;
+  color: #fff6da;
+  -webkit-text-fill-color: #fff6da;
+  text-shadow:
+    0 0.018em 0 #ffeab1,
+    0 0.036em 0 #f6d98f,
+    0 0.05em 0.04em rgba(6, 12, 25, 0.45);
+}
+
+[data-theme='battle'] .scoreline__pts .figure::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -0.08em -0.045em -0.07em;
+  border-radius: 0.1em;
+  background: linear-gradient(
+    #344157 0%,
+    #232e42 24%,
+    #1a2335 49.6%,
+    #111826 50.3%,
+    #222e41 100%
+  );
+  box-shadow:
+    inset 0 0.022em 0.018em rgba(255, 255, 255, 0.26),
+    inset 0 -0.03em 0 rgba(255, 255, 255, 0.07),
+    0 0.1em 0.2em -0.09em rgba(16, 30, 53, 0.55);
+}
+
+/* The hinge. A flip board is two halves, and the seam is the one detail that
+   says so from the back of the room. */
+[data-theme='battle'] .scoreline__pts .figure::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -0.04em;
+  right: -0.04em;
+  top: 50%;
+  height: max(1px, 0.016em);
+  background: rgba(9, 15, 29, 0.82);
+  box-shadow: 0 0.014em rgba(255, 255, 255, 0.16);
+}
+
+/* ══ the people ════════════════════════════════════════════════════════ */
+
+[data-theme='battle'] .pcard {
+  background: #ffffff;
+  box-shadow:
+    0 0.6em 1.4em -0.9em rgba(16, 30, 53, 0.5),
+    inset 0 -4px 0 var(--team);
+}
+
+[data-theme='battle'] .pcard__name {
+  font-weight: 600;
+  color: var(--stage-ink);
+}
+
+[data-theme='battle'] .pcard__pts {
+  font-weight: 800;
+  color: var(--team);
+  text-shadow: none;
+}

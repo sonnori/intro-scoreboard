@@ -14,7 +14,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--sp-2);
-    width: var(--card-w, clamp(148px, 11vw, 212px));
+    width: var(--stage-card-w);
     min-height: 120px;
     align-self: stretch;
     border: 1px dashed var(--stage-edge);

@@ -1,0 +1,111 @@
+@layer components {
+  .bcard {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    padding: var(--sp-4);
+    border: 1px solid var(--ui-edge);
+    border-radius: var(--ui-r-card);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-lift-1);
+    transition:
+      box-shadow var(--t-mid) var(--ease),
+      border-color var(--t-mid) var(--ease),
+      transform var(--t-mid) var(--ease);
+  }
+
+  .bcard:hover {
+    box-shadow: var(--ui-lift-2);
+    border-color: var(--ui-edge-hi);
+    transform: translateY(-1px);
+  }
+
+  .bcard--put-away {
+    background: var(--ui-surface-hi);
+    box-shadow: none;
+  }
+
+  .bcard--put-away .bcard__name {
+    color: var(--ui-ink-mute);
+  }
+
+  /* The card is the link. Stretched rather than wrapping the content, so the
+     buttons below are real buttons and not links pretending. */
+  .bcard__open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .bcard__open:focus-visible::after {
+    box-shadow: var(--ui-focus);
+  }
+
+  .bcard__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+  }
+
+  .bcard__when {
+    font-size: var(--fs-xs);
+    color: var(--ui-ink-faint);
+  }
+
+  .bcard__name {
+    font-family: var(--ui-display);
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .bcard__game {
+    font-size: var(--fs-sm);
+    color: var(--ui-ink-mute);
+  }
+
+  .bcard__facts {
+    display: flex;
+    gap: var(--sp-5);
+    margin-top: auto;
+    padding-top: var(--sp-3);
+  }
+
+  .bcard__facts dt {
+    font-size: var(--fs-xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ui-ink-faint);
+  }
+
+  .bcard__facts dd {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+
+  .bcard__acts {
+    position: relative; /* above the stretched link, so these are clickable */
+    display: flex;
+    gap: var(--sp-1);
+    justify-content: flex-end;
+    margin: var(--sp-2) calc(var(--sp-2) * -1) calc(var(--sp-2) * -1);
+    opacity: 0;
+    transition: opacity var(--t-fast) var(--ease);
+  }
+
+  .bcard:hover .bcard__acts,
+  .bcard:focus-within .bcard__acts {
+    opacity: 1;
+  }
+
+  /* A pointer that cannot hover — a touchscreen — never gets the reveal, so
+     the buttons are simply always there. */
+  @media (hover: none) {
+    .bcard__acts {
+      opacity: 1;
+    }
+  }
+}

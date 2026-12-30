@@ -1,0 +1,106 @@
+/*
+ * The looks.
+ *
+ * These are a STYLESHEET, not a JS object, and that is the fix for the black
+ * flash. The old themes lived in themes.js and were written onto <html> by
+ * applyTheme(), which cannot run until the module graph has booted — so the
+ * first paint always used the dark defaults, and a board built for paper
+ * opened with a flash of black before turning white.
+ *
+ * A stylesheet is in the <head> before the first pixel. index.html's boot
+ * script does nothing but set data-theme from the cached board; the browser
+ * already holds every value that attribute selects, so the board is dressed
+ * in its own colours from frame one.
+ *
+ * What is still in JS (core/themes.js): the name, the blurb, the starting
+ * team colours, and the three.js stage. Pictures belong in CSS; a 3D floor
+ * does not.
+ *
+ * Adding a look is this file plus an entry there. Nothing else.
+ */
+
+/*
+ * Every block below states the four PREVIEW tokens outright, even when the
+ * defaults already say the same thing.
+ *
+ * Not redundancy — the one case that proves it: the front door wears
+ * data-theme="battle" on <html>, and a card for an อารีน่านีออน board puts
+ * data-theme="arena" on a 34px chip inside it. A value the arena block leaves
+ * to :root is inherited from BATTLE, because battle is the ancestor. So the
+ * chip showed cream paper and a gold stripe for a board that opens black and
+ * cyan, and the picker was quietly lying about every look but the one the
+ * page was already wearing.
+ *
+ * The rest of a theme may still fall back to tokens.stage.css: a board wears
+ * its theme on <html> itself, where there is no other theme above it. Only
+ * these four are read from inside another theme, and tokens.test.mjs fails if
+ * a block omits one.
+ *
+ *   --stage-void · --stage-accent · --stage-seed-a · --stage-seed-b
+ */
+
+/* ── อารีน่านีออน — a dark box with a lit floor ─────────── */
+html[data-theme='arena'],
+[data-theme='arena'] {
+  color-scheme: dark;
+
+  --stage-void: #05060d;
+  --stage-accent: #12e3e3;
+  --stage-seed-a: #12e3e3;
+  --stage-seed-b: #ff2e88;
+}
+
+/* ── สกอร์แบทเทิล — printed paper under studio light ───── */
+html[data-theme='battle'],
+[data-theme='battle'] {
+  color-scheme: light;
+
+  --stage-seed-a: #0969d8;
+  --stage-seed-b: #e63631;
+  /* --stage-void and --stage-accent are further down, where the rest of the
+     paper palette is. All four preview tokens are present. */
+
+  /* Paper, not a void. Every line below follows from that one decision: the
+     page is lit, so the ink is dark and depth is a cast shadow, not a glow. */
+  --stage-void: #fffbef;
+
+  --stage-plate: #ffffff;
+  --stage-plate-edge: rgba(16, 30, 53, 0.12);
+  --stage-deck: 255, 255, 255;
+  --stage-deck-hi: 255, 255, 255;
+
+  --stage-ink: #101e35;
+  --stage-ink-mute: #6d7b95;
+
+  --stage-edge: rgba(16, 30, 53, 0.1);
+  --stage-edge-hi: rgba(16, 30, 53, 0.24);
+  --stage-hair: rgba(16, 30, 53, 0.08);
+  --stage-fill: rgba(16, 30, 53, 0.04);
+  --stage-fill-hi: rgba(16, 30, 53, 0.08);
+  --stage-well: rgba(16, 30, 53, 0.05);
+
+  --stage-accent: #ffce4b;
+  --stage-accent-ink: #101e35;
+  --stage-bad: #d92d20;
+
+  --stage-display: 'Kanit', system-ui, sans-serif;
+  --stage-body: 'Kanit', system-ui, sans-serif;
+  --stage-score-weight: 800;
+  --stage-score-tracking: 0;
+  --stage-label-tracking: 0.16em;
+
+  --stage-r-card: var(--r-xl);
+  --stage-r-chip: var(--r-pill);
+  --stage-r-plate: var(--r-xl);
+
+  --stage-lift: 0 16px 34px -20px rgba(16, 30, 53, 0.5);
+
+  /* Team ring, then a white hairline, then the face — the look the handoff
+     asked for, and the exact look that used to come out sliced. Both layers
+     are drawn INSIDE the frame now (border + padding, see Face.css), so the
+     whole thing measures --face-size however thick a theme asks for and no
+     card can clip it. */
+  --stage-ring: 4px;
+  --stage-ring-gap: 3px;
+  --stage-ring-inner: #ffffff;
+}

@@ -1,0 +1,86 @@
+/*
+ * The board. Every one of these is a theme's to replace.
+ *
+ * The values here are the floor, not a look: a theme that sets three
+ * properties gets a coherent board out of the rest, which is what makes
+ * adding a third theme cheap. The dark arena below is the floor because a
+ * studio board with no instructions should be dark and quiet rather than
+ * white and loud.
+ *
+ * --team-a / --team-b are deliberately absent. They belong to a BOARD, not a
+ * theme: the drawer lets each side pick its own, so they are written as
+ * inline style when a match renders. A theme only supplies the starting pair,
+ * and it does that in JS (core/themes.js), where the stage config lives too.
+ */
+:root {
+  /* the page behind everything */
+  --stage-void: #05060d;
+
+  /* panels */
+  --stage-plate: rgba(13, 16, 30, 0.62);
+  --stage-plate-edge: rgba(255, 255, 255, 0.09);
+  --stage-deck: 13, 16, 30;
+  --stage-deck-hi: 22, 26, 46;
+
+  /* ink */
+  --stage-ink: #eaf0ff;
+  --stage-ink-mute: #7d89ab;
+
+  /* lines */
+  --stage-edge: rgba(255, 255, 255, 0.09);
+  --stage-edge-hi: rgba(255, 255, 255, 0.2);
+  --stage-hair: rgba(255, 255, 255, 0.07);
+  --stage-fill: rgba(255, 255, 255, 0.05);
+  --stage-fill-hi: rgba(255, 255, 255, 0.11);
+  --stage-well: rgba(0, 0, 0, 0.26);
+
+  /* meaning */
+  --stage-accent: #12e3e3;
+  --stage-accent-ink: #04131a;
+  --stage-bad: #ff3b4e;
+
+  /* type */
+  --stage-display: 'Chakra Petch', system-ui, sans-serif;
+  --stage-body: 'Anuphan Variable', 'Anuphan', system-ui, sans-serif;
+  --stage-score-weight: 700;
+  --stage-score-tracking: -0.02em;
+  --stage-label-tracking: 0.14em;
+  --stage-label-case: uppercase;
+
+  /* shape */
+  --stage-r-card: var(--r-md);
+  --stage-r-chip: var(--r-sm);
+  --stage-r-plate: var(--r-xl);
+
+  /* depth */
+  --stage-lift: 0 18px 48px -24px rgba(0, 0, 0, 0.9);
+
+  /*
+   * How thick the ring around a face is.
+   *
+   * It is a token because it used to be a theme's private business, and that
+   * is exactly how the avatars broke: สกอร์แบทเทิล drew a 6px ring with an
+   * outward box-shadow while the card above it clipped its overflow, so every
+   * face came out sliced flat on both sides. The ring is now drawn INSIDE the
+   * frame (see board/Face.css), so a theme can ask for any thickness it likes
+   * and none of them can grow out of the card.
+   */
+  --stage-ring: 3px;
+  --stage-ring-gap: 0px;
+  --stage-ring-inner: transparent;
+
+  /* the furniture */
+  --stage-rail-h: 92px;
+}
+
+/*
+ * Light themes need the browser to agree.
+ *
+ * Without color-scheme the UA paints its own canvas dark underneath while the
+ * page loads, and overscroll, scrollbars and form controls stay dark after —
+ * which is half of the black flash สกอร์แบทเทิล used to open with. The theme
+ * blocks set this; the default below is for a board whose theme is dark.
+ */
+:root {
+  color-scheme: dark;
+}

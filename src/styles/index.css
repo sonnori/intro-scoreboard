@@ -1,0 +1,32 @@
+/*
+ * The stylesheet, in layers.
+ *
+ * The old one was a single file of 2,984 lines in which the app's own chrome
+ * and the board's theme read the SAME variable names. That is the bug the
+ * whole of this folder exists to make impossible, so it is worth naming:
+ * when `--chalk` means "the board's ink" on one line and "the app's ink"
+ * forty lines later, a theme eventually paints a settings panel, and a fix
+ * for that eventually un-paints the board.
+ *
+ * Two families, no overlap:
+ *
+ *   --ui-*     the app. Fixed light. Never themed, by any board, ever.
+ *   --stage-*  the board. Themed. Only board components may read it.
+ *
+ * A component reads one family. There is no shared name to confuse, so the
+ * old mistake is no longer available to make — it does not need discipline,
+ * it needs a typo to even attempt.
+ *
+ * Layers put the cascade in writing rather than leaving it to whoever wrote
+ * the longest selector. `themes` is NOT a layer: a theme only ever sets
+ * custom properties, and `html[data-theme=x]` already outranks `:root`.
+ */
+@layer reset, tokens, base, layout, components, utilities;
+
+@import './fonts.css';
+@import './reset.css' layer(reset);
+@import './tokens.primitives.css' layer(tokens);
+@import './tokens.app.css' layer(tokens);
+@import './tokens.stage.css' layer(tokens);
+@import './themes.css' layer(tokens);
+@import './base.css' layer(base);

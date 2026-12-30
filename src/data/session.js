@@ -3,9 +3,9 @@
  *
  * The split that defines this app:
  *
- *   The SETUP — who is playing, what the game is, what the rules are — lives
- *   in Firestore, so somebody can build a board the day before and somebody
- *   else can open it in the studio.
+ *   The SETUP — who is playing, what the game is, what the rules are, what it
+ *   looks like — lives in Firestore, so somebody can build a board the day
+ *   before and somebody else can open it in the studio.
  *
  *   The SCORE lives in this browser's localStorage and goes nowhere else.
  *   Not once. A score that depends on a network is a score that can be lost
@@ -14,27 +14,47 @@
  *   taping works anyway: one laptop, one HDMI cable, one screen.
  *
  *   The LOG — every tap, with the clock on it — sits beside the score, for
- *   the same reason and on the same machine. See log.js.
+ *   the same reason and on the same machine. See core/log.js.
  *
  * Reading a board needs nothing at all — the studio display must never be
  * able to lock itself out. Changing one needs the crew code, which Firebase
- * checks because it is the password of one shared account. See auth.js and
- * firestore.rules.
+ * checks because it is the password of one shared account. See data/auth.js
+ * and firestore.rules.
+ *
+ * `saveMatch(match, scores)` is where that line is actually drawn, in one
+ * `if`. Everything else in this app is arrangement; that branch is the app.
  */
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from './firebase.js';
-import * as store from './db.js';
+import * as boards from './boards.js';
+import * as people from './people.js';
 import { explain, isListed, signIn, signOut, watchUser } from './auth.js';
-import { applyPlay, extractPlay, loadPlay, savePlay } from './play.js';
-import { appendEntry, blankLog, canUndo, clearLog, loadLog, saveLog, undoLast } from './log.js';
+import { applyPlay, extractPlay, loadPlay, savePlay } from '../core/play.js';
+import {
+  appendEntry,
+  blankLog,
+  canUndo,
+  clearLog,
+  loadLog,
+  saveLog,
+  undoLast,
+} from '../core/log.js';
 
+/**
+ * The on-disk copy of a board.
+ *
+ * It exists so a studio laptop can open a board through a dead network. It is
+ * ALSO what index.html's boot script reads to know which theme to paint before
+ * the first frame — so the key format below is load-bearing in two places now,
+ * and the boot script has no way to import this constant. Change the shape of
+ * this key and change it there too; test/boot.test.mjs checks they agree.
+ */
 const MIRROR = (id) => `scoreboard/board/${id}`;
 const HIDDEN_KEY = 'hiddenPhotos';
 
 export const api = {
   mode: 'firebase',
   authed: false,
-  live: 'push',
   degraded: false,
   boardId: null,
   email: '',
@@ -65,9 +85,9 @@ const localSet = (key, value) => {
   }
 };
 
-/** `/b/<id>` is a board. Anything else is not. */
-export function boardIdFromUrl() {
-  const m = location.pathname.match(/^\/b\/([A-Za-z0-9_-]+)\/?$/);
+/** `/b/<id>` is a board. Anything else is the front door. */
+export function boardIdFromUrl(pathname = location.pathname) {
+  const m = pathname.match(/^\/b\/([A-Za-z0-9_-]+)\/?$/);
   return m ? m[1] : null;
 }
 
@@ -103,14 +123,14 @@ export function onAccessChange(fn) {
 
 /* ── boot ──────────────────────────────────────────────── */
 
-export async function bootstrap(defaults) {
+export async function bootstrap(makeDefaults) {
   await ready;
   const id = boardIdFromUrl();
   api.boardId = id;
 
   let board = null;
   try {
-    board = id ? await store.readBoard(id) : null;
+    board = id ? await boards.readBoard(id) : null;
     api.degraded = false;
   } catch (err) {
     // Firestore keeps its own on-disk copy, so reaching here means something
@@ -127,7 +147,7 @@ export async function bootstrap(defaults) {
   api.missing = Boolean(id) && !board && !api.degraded;
   if (board) localSet(MIRROR(id), board);
 
-  const match = applyPlay(board || defaults(), loadPlay(id));
+  const match = applyPlay(board || makeDefaults(), loadPlay(id));
   logbook = id ? loadLog(id) : blankLog();
 
   let presets = [];
@@ -135,9 +155,9 @@ export async function bootstrap(defaults) {
   let hidden = [];
   try {
     [presets, cast, hidden] = await Promise.all([
-      store.readPresets(),
+      people.readPresets(),
       withFaces(),
-      store.readSetting(HIDDEN_KEY, []),
+      people.readSetting(HIDDEN_KEY, []),
     ]);
   } catch (err) {
     console.warn('อ่านคลังคนกับพรีเซ็ตไม่ได้', err);
@@ -147,9 +167,9 @@ export async function bootstrap(defaults) {
 }
 
 async function withFaces() {
-  const people = await store.readPeople();
-  const faces = await store.readPersonPhotos(people.map((p) => p.id));
-  return people.map((p) => ({ ...p, photo: faces.get(p.id) || '' }));
+  const cast = await people.readPeople();
+  const faces = await people.readPersonPhotos(cast.map((p) => p.id));
+  return cast.map((p) => ({ ...p, photo: faces.get(p.id) || '' }));
 }
 
 /* ── saving ────────────────────────────────────────────── */
@@ -189,7 +209,7 @@ export function saveMatch(match, scores = null) {
     const payload = pending;
     pending = null;
     try {
-      await store.saveBoard(id, payload, payload.name);
+      await boards.saveBoard(id, payload, payload.name);
     } catch (e) {
       onError?.(e.message);
     }
@@ -201,7 +221,7 @@ export function saveMatch(match, scores = null) {
 /**
  * The working copy of this board's log.
  *
- * Held here rather than handed to main.js so that callers never have to carry
+ * Held here rather than handed to the view so that callers never have to carry
  * a board id around, exactly as `saveMatch` does not make them. Every change
  * is written straight through; losing the last row to a tab closing is the
  * one failure this record cannot afford.
@@ -242,7 +262,7 @@ export function subscribe(handlers) {
     (snap) => {
       // Our own write, echoed back before the server has acknowledged it.
       if (snap.metadata.hasPendingWrites || !snap.exists()) return;
-      store
+      boards
         .readBoard(id)
         .then((board) => {
           if (!board) return;
@@ -309,19 +329,20 @@ export async function library(action, payload, current) {
       at === -1
         ? { name, photo: payload.photo || '', addedAt: Date.now() }
         : { ...cast[at], photo: payload.photo || cast[at].photo };
-    const id = await store.writePerson(person);
-    cast = at === -1 ? [...cast, { ...person, id }] : cast.map((p, i) => (i === at ? { ...person, id } : p));
+    const id = await people.writePerson(person);
+    cast =
+      at === -1 ? [...cast, { ...person, id }] : cast.map((p, i) => (i === at ? { ...person, id } : p));
     hidden = hidden.filter((h) => h !== name);
-    await store.writeSetting(HIDDEN_KEY, hidden);
+    await people.writeSetting(HIDDEN_KEY, hidden);
   } else if (action === 'remove') {
-    await store.deletePerson(payload.id);
+    await people.deletePerson(payload.id);
     cast = cast.filter((p) => p.id !== payload.id);
   } else if (action === 'hide') {
     hidden = hidden.includes(payload.name) ? hidden : [...hidden, payload.name];
-    await store.writeSetting(HIDDEN_KEY, hidden);
+    await people.writeSetting(HIDDEN_KEY, hidden);
   } else if (action === 'unhideAll') {
     hidden = [];
-    await store.writeSetting(HIDDEN_KEY, hidden);
+    await people.writeSetting(HIDDEN_KEY, hidden);
   }
 
   return { cast, hidden };
@@ -330,11 +351,19 @@ export async function library(action, payload, current) {
 /* ── presets ───────────────────────────────────────────── */
 
 export async function savePreset(preset, presets) {
-  const id = await store.writePreset(preset);
+  const id = await people.writePreset(preset);
   return [...presets, { ...preset, id, createdAt: Date.now() }];
 }
 
 export async function deletePreset(id, presets) {
-  await store.deletePreset(id);
+  await people.deletePreset(id);
   return presets.filter((p) => p.id !== id);
 }
+
+/* ── the front door's list ─────────────────────────────── */
+
+export const watchBoards = boards.watchBoards;
+export const createBoard = boards.createBoard;
+export const importBoard = boards.importBoard;
+export const deleteBoard = boards.deleteBoard;
+export const setArchived = boards.setArchived;

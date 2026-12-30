@@ -1,0 +1,33 @@
+@layer components {
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: var(--sp-6);
+    transform: translateX(-50%);
+    z-index: var(--z-toast);
+    max-width: min(520px, calc(100vw - 32px));
+    padding: 10px var(--sp-4);
+    border-radius: var(--ui-r-chip);
+    background: #121725;
+    color: #f4f6fa;
+    font-size: var(--fs-sm);
+    line-height: var(--lh-snug);
+    box-shadow: var(--ui-lift-3);
+    animation: toast-in var(--t-mid) var(--ease-out);
+  }
+
+  .toast--bad {
+    background: var(--ui-danger);
+  }
+
+  .toast--good {
+    background: var(--ui-good);
+  }
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, 8px);
+    }
+  }
+}

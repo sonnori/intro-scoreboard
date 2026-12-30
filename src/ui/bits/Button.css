@@ -1,0 +1,122 @@
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-2);
+    border: 1px solid transparent;
+    border-radius: var(--ui-r-chip);
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    transition:
+      background var(--t-fast) var(--ease),
+      border-color var(--t-fast) var(--ease),
+      color var(--t-fast) var(--ease),
+      transform var(--t-fast) var(--ease);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* size */
+  .btn--sm {
+    padding: 6px 10px;
+    font-size: var(--fs-sm);
+  }
+  .btn--md {
+    padding: 9px 14px;
+    font-size: var(--fs-md);
+  }
+  .btn--lg {
+    padding: 12px 20px;
+    font-size: var(--fs-lg);
+  }
+
+  /* ── on the app: paper, one accent ──────────────────── */
+  .btn--on-ui.btn--solid {
+    background: var(--ui-accent);
+    border-color: var(--ui-accent);
+    color: var(--ui-accent-ink);
+  }
+  .btn--on-ui.btn--solid:hover:not(:disabled) {
+    background: var(--ui-accent-hi);
+    border-color: var(--ui-accent-hi);
+  }
+
+  .btn--on-ui.btn--quiet {
+    background: var(--ui-surface);
+    border-color: var(--ui-edge);
+    color: var(--ui-ink);
+    box-shadow: var(--ui-lift-1);
+  }
+  .btn--on-ui.btn--quiet:hover:not(:disabled) {
+    border-color: var(--ui-edge-hi);
+    background: var(--ui-surface-hi);
+  }
+
+  .btn--on-ui.btn--ghost {
+    background: transparent;
+    color: var(--ui-ink-mute);
+  }
+  .btn--on-ui.btn--ghost:hover:not(:disabled) {
+    background: var(--ui-fill);
+    color: var(--ui-ink);
+  }
+
+  .btn--on-ui.btn--danger {
+    background: transparent;
+    border-color: var(--ui-edge);
+    color: var(--ui-danger);
+  }
+  .btn--on-ui.btn--danger:hover:not(:disabled) {
+    background: var(--ui-danger-lo);
+    border-color: var(--ui-danger);
+  }
+
+  /* ── on the board: whatever the theme says ──────────── */
+  .btn--on-stage {
+    border-radius: var(--stage-r-chip);
+    font-family: var(--stage-body);
+  }
+
+  .btn--on-stage.btn--solid {
+    background: var(--stage-accent);
+    border-color: var(--stage-accent);
+    color: var(--stage-accent-ink);
+  }
+
+  .btn--on-stage.btn--quiet {
+    background: var(--stage-fill);
+    border-color: var(--stage-edge);
+    color: var(--stage-ink);
+  }
+  .btn--on-stage.btn--quiet:hover:not(:disabled) {
+    background: var(--stage-fill-hi);
+    border-color: var(--stage-edge-hi);
+  }
+
+  .btn--on-stage.btn--ghost {
+    background: transparent;
+    color: var(--stage-ink-mute);
+  }
+  .btn--on-stage.btn--ghost:hover:not(:disabled) {
+    background: var(--stage-fill);
+    color: var(--stage-ink);
+  }
+
+  .btn--on-stage.btn--danger {
+    background: transparent;
+    border-color: var(--stage-edge);
+    color: var(--stage-bad);
+  }
+  .btn--on-stage.btn--danger:hover:not(:disabled) {
+    border-color: var(--stage-bad);
+  }
+}

@@ -48,10 +48,10 @@ await fetch(`${REST}/allowlist/${CREW_GOOGLE}`, {
   body: JSON.stringify({ fields: { name: { stringValue: 'ทีมงานทดสอบ' } } }),
 });
 
-const { auth } = await import('../src/firebase.js');
-const db = await import('../src/db.js');
-const { defaults } = await import('../src/store.js');
-const { CREW, signIn, explain } = await import('../src/auth.js');
+const { auth } = await import('../src/data/firebase.js');
+const db = await import('../src/data/boards.js');
+const { defaults } = await import('../src/core/match.js');
+const { CREW, signIn, explain } = await import('../src/data/auth.js');
 
 /*
  * The door the crew actually come through.
@@ -100,7 +100,7 @@ ok('รหัสผิดแล้วยังไม่ได้เข้า', a
  * time or it is a bug that only shows up when the network is slow — which,
  * in a studio, is when it will show up.
  */
-const api = await import('../src/api.js');
+const api = await import('../src/data/session.js');
 let went = null;
 try {
   went = await api.login(TEST_CODE);
@@ -172,7 +172,7 @@ is('และไม่มีฟิลด์ photo ด้วย', firstPlayer.inc
 is('เหลือแต่สิ่งที่เป็นการตั้งค่า', firstPlayer, ['id', 'name']);
 
 console.log('\nรูป');
-const photos = await getDocs(collection(db.db ?? (await import('../src/firebase.js')).db, 'boards', id, 'photos'));
+const photos = await getDocs(collection(db.db ?? (await import('../src/data/firebase.js')).db, 'boards', id, 'photos'));
 is('รูปไปอยู่ใน subcollection', photos.size, 1);
 is('และเป็นของคนที่มีรูปจริง', photos.docs[0].id, 'p2');
 const back = await db.readBoard(id);

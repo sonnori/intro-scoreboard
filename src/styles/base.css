@@ -1,0 +1,103 @@
+/*
+ * Element defaults, and the one rule that decides what colour the page is
+ * before anything has rendered.
+ *
+ * The route is written onto <html> by index.html's boot script, synchronously,
+ * before the first paint. So the browser knows which of the two families to
+ * paint the canvas from without waiting for a single module to load — which
+ * is the whole reason the front door no longer flashes a scoreboard and a
+ * board no longer flashes black.
+ */
+html {
+  /* a board: the theme's own background, already selected by data-theme */
+  background: var(--stage-void);
+}
+
+html[data-route='app'] {
+  /* the app: paper, always, whatever board was opened last */
+  background: var(--ui-canvas);
+  color-scheme: light;
+}
+
+body {
+  min-height: 100%;
+  font-family: var(--ui-body);
+  font-size: var(--fs-md);
+  line-height: var(--lh-normal);
+  color: var(--ui-ink);
+  background: transparent;
+  overscroll-behavior-y: none;
+}
+
+/*
+ * The board's own voice.
+ *
+ * Set on the board root rather than on <body>, because `color` and
+ * `font-family` inherit as a COMPUTED value: a declaration on body would hand
+ * every descendant the answer rather than the question, and a board nested
+ * inside would resolve the app's ink instead of the theme's. Asking on the
+ * element that owns the tokens is the only version that survives nesting.
+ */
+.stage-root {
+  font-family: var(--stage-body);
+  color: var(--stage-ink);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  font-size: inherit;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-focus);
+}
+
+/* Scoped to the board so a theme cannot reach the app's focus ring. */
+.stage-root :focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--stage-accent) 55%, transparent);
+}
+
+::selection {
+  background: var(--ui-accent);
+  color: var(--ui-accent-ink);
+}
+
+/*
+ * Figures that do not jog.
+ *
+ * None of the display faces ships tabular figures, so `font-variant-numeric`
+ * is a wish, not a fix — a 1 really is narrower than an 8 in Kanit and in
+ * Chakra Petch. Every digit of a score is wrapped in one of these instead,
+ * so the cell is the same width whatever is in it and a 9→10→9 run stays put
+ * on camera. Do not replace this with a CSS property; it was tried.
+ */
+.figure {
+  display: inline-block;
+  width: var(--figure-cell);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.figure--sep {
+  width: auto;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

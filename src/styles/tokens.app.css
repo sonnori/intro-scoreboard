@@ -1,0 +1,63 @@
+/*
+ * The app. Fixed light, and no board may dress it.
+ *
+ * This is the half that was wrong. The front door used to paint itself in
+ * whichever theme loaded first, so opening the list of boards looked like
+ * opening a board — and once the chrome and the board shared a palette, a
+ * theme built for a dark studio quietly made the settings panel unreadable.
+ *
+ * The app is a tool. Tools look like tools: paper, ink, one accent. The show
+ * is on the board, where the show belongs.
+ *
+ * Nothing in themes.css writes a single name from this file. That is checked
+ * by test/tokens.test.mjs, not by anyone remembering.
+ */
+:root {
+  /* surfaces */
+  --ui-canvas: #f4f6fa;
+  --ui-surface: #ffffff;
+  --ui-surface-hi: #fbfcfe;
+  --ui-sunken: #eef1f7;
+
+  /* ink */
+  --ui-ink: #121725;
+  --ui-ink-mute: #5b667e;
+  --ui-ink-faint: #8b95a9;
+
+  /* lines */
+  --ui-edge: rgba(18, 23, 37, 0.12);
+  --ui-edge-hi: rgba(18, 23, 37, 0.26);
+  --ui-hair: rgba(18, 23, 37, 0.07);
+
+  /* fills, for things that sit on a surface rather than beside it */
+  --ui-fill: rgba(18, 23, 37, 0.04);
+  --ui-fill-hi: rgba(18, 23, 37, 0.08);
+  --ui-well: rgba(18, 23, 37, 0.05);
+
+  /* meaning */
+  --ui-accent: #1f4fd8;
+  --ui-accent-hi: #1a43ba;
+  --ui-accent-ink: #ffffff;
+  --ui-accent-lo: rgba(31, 79, 216, 0.09);
+  --ui-danger: #c22a1d;
+  --ui-danger-lo: rgba(194, 42, 29, 0.09);
+  --ui-good: #15803d;
+
+  /* shape */
+  --ui-r-card: var(--r-lg);
+  --ui-r-chip: var(--r-sm);
+  --ui-r-field: var(--r-md);
+  --ui-r-sheet: var(--r-xl);
+
+  /* depth — short and soft. A tool does not glow. */
+  --ui-lift-1: 0 1px 2px rgba(18, 23, 37, 0.06), 0 1px 1px rgba(18, 23, 37, 0.04);
+  --ui-lift-2: 0 4px 14px -6px rgba(18, 23, 37, 0.18), 0 1px 2px rgba(18, 23, 37, 0.05);
+  --ui-lift-3: 0 24px 56px -28px rgba(18, 23, 37, 0.38), 0 2px 6px rgba(18, 23, 37, 0.06);
+
+  /* type */
+  --ui-display: 'Chakra Petch', system-ui, sans-serif;
+  --ui-body: 'Anuphan Variable', 'Anuphan', system-ui, sans-serif;
+
+  /* the focus ring, in one place so every control wears the same one */
+  --ui-focus: 0 0 0 3px rgba(31, 79, 216, 0.32);
+}

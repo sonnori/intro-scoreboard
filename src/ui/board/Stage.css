@@ -1,0 +1,12 @@
+@layer components {
+  .stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    /* Negative on purpose — see --z-stage in tokens.primitives.css. Raising
+       this to 0 re-hides every unpositioned thing on the board. */
+    z-index: var(--z-stage);
+    pointer-events: none;
+  }
+}

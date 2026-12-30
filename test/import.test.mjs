@@ -8,7 +8,7 @@
 const ok = (c, m) => { console.log(`${c ? '  ✓' : '  ✗ ล้มเหลว:'} ${m}`); if (!c) process.exitCode = 1; };
 const throws = (fn, m) => { try { fn(); ok(false, m); } catch { ok(true, m); } };
 
-const { readExport, describeExport } = await import('../src/import.js');
+const { readExport, describeExport } = await import('../src/core/import.js');
 
 /** The real shape, photos shortened: two teams, scores on, cast and hidden. */
 const real = () => ({

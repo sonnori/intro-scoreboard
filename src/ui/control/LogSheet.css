@@ -1,0 +1,65 @@
+@layer components {
+  .log {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+  }
+
+  .log__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-sm);
+  }
+
+  .log__table th {
+    position: sticky;
+    top: 0;
+    text-align: left;
+    padding: 8px var(--sp-3);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: var(--stage-label-tracking);
+    text-transform: var(--stage-label-case);
+    color: var(--stage-ink-mute);
+    background: var(--stage-plate);
+    border-bottom: 1px solid var(--stage-edge);
+  }
+
+  .log__table td {
+    padding: 8px var(--sp-3);
+    border-bottom: 1px solid var(--stage-hair);
+    color: var(--stage-ink);
+  }
+
+  .log__table tr.is-undone td {
+    color: var(--stage-ink-mute);
+    text-decoration: line-through;
+  }
+
+  .log__no,
+  .log__clock,
+  .log__delta,
+  .log__score {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .log__no {
+    font-weight: 700;
+  }
+
+  .log__delta {
+    font-weight: 700;
+  }
+
+  .log__match {
+    color: var(--stage-ink-mute);
+    font-size: var(--fs-xs);
+  }
+
+  .log__empty {
+    padding: var(--sp-8) 0;
+    text-align: center;
+    color: var(--stage-ink-mute);
+  }
+}

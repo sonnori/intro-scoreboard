@@ -1,0 +1,39 @@
+@layer components {
+  .face {
+    /* The ring is the border and the hairline is the padding, so border-box
+       sizing keeps the whole thing inside --face-size. Nothing to clip. */
+    width: var(--face-size, clamp(104px, 9vw, 180px));
+    aspect-ratio: 1;
+    flex: none;
+    border-radius: 50%;
+    border: var(--stage-ring) solid var(--team);
+    padding: var(--stage-ring-gap);
+    background: var(--stage-ring-inner);
+    box-sizing: border-box;
+  }
+
+  .face__inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--team) 14%, var(--stage-plate));
+  }
+
+  .face__shot {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .face__letter {
+    font-family: var(--stage-display);
+    font-size: clamp(32px, 4vw, 72px);
+    font-weight: 700;
+    line-height: 1;
+    color: color-mix(in srgb, var(--team) 72%, var(--stage-ink));
+    user-select: none;
+  }
+}

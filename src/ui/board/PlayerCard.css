@@ -1,0 +1,136 @@
+@layer components {
+  .pcard {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-2);
+    width: var(--card-w, clamp(148px, 11vw, 212px));
+    padding: var(--sp-4) var(--sp-3) var(--sp-3);
+    border: 1px solid var(--stage-plate-edge);
+    border-radius: var(--stage-r-card);
+    background: var(--stage-plate);
+    box-shadow: var(--stage-lift);
+    transform: translateX(var(--shift, 0));
+    transition:
+      transform var(--t-mid) var(--ease),
+      border-color var(--t-fast) var(--ease),
+      box-shadow var(--t-fast) var(--ease);
+    /*
+     * NO overflow: hidden.
+     *
+     * The old card clipped its overflow, and that is what sliced every
+     * สกอร์แบทเทิล avatar flat on both sides. Face.jsx now keeps its ring
+     * inside its own box, so there is nothing to clip — but adding a clip
+     * back here would bring the bug with it the next time a theme wants a
+     * thicker frame. Anything that needs rounding off rounds itself off.
+     */
+  }
+
+  .pcard.is-lifted {
+    z-index: 2;
+    transition: none;
+    box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6);
+    cursor: grabbing;
+  }
+
+  .pcard.is-leading {
+    border-color: color-mix(in srgb, var(--team) 55%, transparent);
+  }
+
+  .pcard.is-matchpoint {
+    border-color: var(--team);
+    box-shadow:
+      var(--stage-lift),
+      0 0 0 1px var(--team);
+  }
+
+  .pcard__hit {
+    display: block;
+    border-radius: 50%;
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  .pcard__name {
+    font-family: var(--stage-body);
+    font-size: var(--fs-md);
+    font-weight: 600;
+    line-height: var(--lh-tight);
+    text-align: center;
+    color: var(--stage-ink);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pcard__pts {
+    font-family: var(--stage-display);
+    font-size: clamp(30px, 3.2vw, 46px);
+    font-weight: var(--stage-score-weight);
+    letter-spacing: var(--stage-score-tracking);
+    line-height: 1;
+    color: var(--team);
+  }
+
+  .pcard__tools {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-height: 26px;
+  }
+
+  .pcard__minus,
+  .pcard__edit {
+    display: grid;
+    place-items: center;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 7px;
+    border-radius: var(--stage-r-chip);
+    border: 1px solid var(--stage-edge);
+    background: var(--stage-fill);
+    color: var(--stage-ink-mute);
+    font-size: var(--fs-sm);
+    opacity: 0;
+    transition: opacity var(--t-fast) var(--ease);
+  }
+
+  .pcard:hover .pcard__minus,
+  .pcard:hover .pcard__edit,
+  .pcard:focus-within .pcard__minus,
+  .pcard:focus-within .pcard__edit {
+    opacity: 1;
+  }
+
+  .pcard__minus:hover:not(:disabled),
+  .pcard__edit:hover {
+    border-color: var(--stage-edge-hi);
+    color: var(--stage-ink);
+  }
+
+  .pcard__minus:disabled {
+    opacity: 0 !important;
+  }
+
+  .pcard__key {
+    font-family: var(--stage-display);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: var(--stage-label-tracking);
+    color: var(--stage-ink-mute);
+    border: 1px solid var(--stage-hair);
+    border-radius: var(--r-xs);
+    padding: 3px 7px;
+    min-width: 24px;
+    text-align: center;
+  }
+
+  @media (hover: none) {
+    .pcard__minus,
+    .pcard__edit {
+      opacity: 1;
+    }
+  }
+}

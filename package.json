@@ -11,7 +11,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "photos": "node scripts/fit-photos.mjs",
-    "test": "node test/play.test.mjs && node test/log.test.mjs && node test/import.test.mjs && node test/themes.test.mjs",
+    "test": "node test/match.test.mjs && node test/play.test.mjs && node test/log.test.mjs && node test/import.test.mjs && node test/themes.test.mjs && node test/tokens.test.mjs && node test/boot.test.mjs",
     "test:rules": "firebase emulators:exec --only firestore \"node test/rules.test.mjs\"",
     "test:db": "firebase emulators:exec --only firestore,auth \"node test/db.test.mjs\"",
     "test:all": "npm test && npm run test:rules && npm run test:db"
@@ -20,11 +20,14 @@
     "@fontsource-variable/anuphan": "^5.3.0",
     "@fontsource/chakra-petch": "^5.3.0",
     "@fontsource/kanit": "^5.3.1",
+    "@preact/signals": "^2.12.0",
     "firebase": "^13.5.1",
+    "preact": "^11.3.0",
     "three": "^0.180.0"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
+    "@preact/preset-vite": "^2.10.6",
     "vite": "^7.1.0"
   }
 }

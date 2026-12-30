@@ -1,0 +1,53 @@
+@layer components {
+  .winner {
+    position: fixed;
+    left: 50%;
+    bottom: var(--sp-8);
+    transform: translateX(-50%);
+    z-index: var(--z-rail);
+    display: flex;
+    align-items: center;
+    gap: var(--sp-4);
+    padding: var(--sp-3) var(--sp-5);
+    border-radius: var(--stage-r-plate);
+    background: var(--stage-plate);
+    border: 1px solid var(--team);
+    box-shadow:
+      var(--stage-lift),
+      0 0 0 1px color-mix(in srgb, var(--team) 40%, transparent);
+    animation: winner-in var(--t-slow) var(--ease-out);
+  }
+
+  .winner__label {
+    font-family: var(--stage-display);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: var(--stage-label-tracking);
+    text-transform: var(--stage-label-case);
+    color: var(--stage-ink-mute);
+  }
+
+  .winner__who {
+    font-family: var(--stage-display);
+    font-size: var(--fs-2xl);
+    font-weight: var(--stage-score-weight);
+    line-height: 1;
+    color: var(--team);
+  }
+
+  .winner__next {
+    padding: 8px 14px;
+    border-radius: var(--stage-r-chip);
+    background: var(--stage-accent);
+    color: var(--stage-accent-ink);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+  }
+
+  @keyframes winner-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, 16px);
+    }
+  }
+}

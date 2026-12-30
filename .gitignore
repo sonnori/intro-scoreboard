@@ -1,8 +1,6 @@
 node_modules
 dist
-server/data
 Scoreboard.iconset
-.vercel
 .DS_Store
 
 # Build outputs — regenerate with `npm run app`

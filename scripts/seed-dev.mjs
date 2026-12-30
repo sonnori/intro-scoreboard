@@ -87,7 +87,7 @@ const TEAM = {
 const SOLO = {
   name: 'รอบชิง — เดี่ยว 6 คน',
   mode: 'solo',
-  theme: 'prime',
+  theme: 'battle',
   game: { name: 'ใบ้คำ', unit: 'คำ' },
   rules: { target: 10, deuce: false, cap: 0, track: false },
   teams: TEAM.teams,

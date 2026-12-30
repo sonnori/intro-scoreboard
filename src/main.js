@@ -394,13 +394,15 @@ function scoreMap() {
 /**
  * Write a number as fixed-width figure cells.
  *
- * Four of the six display faces — Chakra Petch, Bai Jamjuree, Kanit, Charm —
- * ship no tabular figures, so `font-variant-numeric: tabular-nums` has nothing
- * to switch on and a score changes width as it counts: measured on the live
- * board, the score's edge walks 40 px between 10 and 11. Each digit gets a
- * cell one `ch` wide instead. `ch` is the advance of "0", which is the widest
- * figure in every one of those faces, so nothing is clipped and the typeface
- * is left exactly as the theme chose it.
+ * Neither display face — Chakra Petch nor Kanit — ships tabular figures, so
+ * `font-variant-numeric: tabular-nums` has nothing to switch on and a score
+ * changes width as it counts: measured on the live board, the score's edge
+ * walks 40 px between 10 and 11. Each digit gets a cell one `ch` wide instead.
+ * `ch` is the advance of "0", which is the widest figure in both faces, so
+ * nothing is clipped and the typeface is left exactly as the theme chose it.
+ *
+ * สกอร์แบทเทิล leans on these cells for a second job: each one is a flip-board
+ * tile, which only works because every digit already owns a box of its own.
  */
 function setFigures(el, value) {
   const text = String(value);

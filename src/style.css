@@ -1,4 +1,4 @@
-/* latin + thai only — the other subsets just bloat the single-file build */
+/* latin + thai only — the other subsets are weight the board never shows */
 @import '@fontsource/chakra-petch/latin-400.css';
 @import '@fontsource/chakra-petch/latin-500.css';
 @import '@fontsource/chakra-petch/latin-600.css';
@@ -9,38 +9,16 @@
 @import '@fontsource/chakra-petch/thai-700.css';
 @import '@fontsource-variable/anuphan/index.css';
 
-/* A serif that carries Thai properly, for the theme that is set on a stage
-   rather than in an arena. Three weights, because this face is used for
-   titles and numerals and nothing else. */
-@import '@fontsource/noto-serif-thai/latin-400.css';
-@import '@fontsource/noto-serif-thai/latin-600.css';
-@import '@fontsource/noto-serif-thai/latin-700.css';
-@import '@fontsource/noto-serif-thai/thai-400.css';
-@import '@fontsource/noto-serif-thai/thai-600.css';
-@import '@fontsource/noto-serif-thai/thai-700.css';
-
-/* Geometric, wide, ceremonial — the grand hall's voice. */
-@import '@fontsource/kanit/latin-300.css';
+/* Kanit for สกอร์แบทเทิล: geometric, wide, and heavy enough at 800 to hold a
+   score the size of a flip-board tile. Four weights, latin and thai. */
 @import '@fontsource/kanit/latin-500.css';
 @import '@fontsource/kanit/latin-600.css';
-@import '@fontsource/kanit/thai-300.css';
+@import '@fontsource/kanit/latin-700.css';
+@import '@fontsource/kanit/latin-800.css';
 @import '@fontsource/kanit/thai-500.css';
 @import '@fontsource/kanit/thai-600.css';
-
-/* สนามแข่ง — slightly condensed and technical, the way a stadium board sets
-   a name it has to fit into a fixed width. */
-@import '@fontsource/bai-jamjuree/latin-500.css';
-@import '@fontsource/bai-jamjuree/latin-600.css';
-@import '@fontsource/bai-jamjuree/latin-700.css';
-@import '@fontsource/bai-jamjuree/thai-500.css';
-@import '@fontsource/bai-jamjuree/thai-600.css';
-@import '@fontsource/bai-jamjuree/thai-700.css';
-
-/* บรอดเวย์ — a hand on a playbill rather than a machine on a scoreboard. */
-@import '@fontsource/charm/latin-400.css';
-@import '@fontsource/charm/latin-700.css';
-@import '@fontsource/charm/thai-400.css';
-@import '@fontsource/charm/thai-700.css';
+@import '@fontsource/kanit/thai-700.css';
+@import '@fontsource/kanit/thai-800.css';
 
 /* ── tokens ───────────────────────────────────────────────
    Every value here is a fallback only. themes.js writes the
@@ -2529,57 +2507,6 @@ body.home-locked .bcard__del {
    Where a look needs more than colour
    ══════════════════════════════════════════════════════════ */
 
-/* Prime time: light falls from above, and gold is a line, never a fill. */
-[data-theme='prime'] .rules,
-[data-theme='prime'] .home__make {
-  border-top-color: color-mix(in srgb, var(--accent) 55%, transparent);
-}
-
-[data-theme='prime'] .team__score {
-  text-shadow:
-    0 0 70px color-mix(in srgb, var(--tc) 55%, transparent),
-    0 2px 0 rgba(0, 0, 0, 0.4);
-}
-
-/* Minimal: no stage, so the page itself has to hold the frame. The glow under
-   the numerals goes — at this weight it would only blur the one thing that
-   matters, which is the digit's edge. */
-[data-theme='minimal'] body.on-home,
-body.on-home[data-theme='minimal'] {
-  background: var(--void);
-}
-
-/* The glow goes, but not the team's colour: which colour a team wears is the
-   operator's decision about their show, not the theme's to overrule. */
-[data-theme='minimal'] .team__score {
-  text-shadow: none;
-}
-
-[data-theme='minimal'] .player,
-[data-theme='minimal'] .rules,
-[data-theme='minimal'] .home__make,
-[data-theme='minimal'] .bcard {
-  box-shadow: none;
-  background: transparent;
-  border: 1px solid var(--edge);
-}
-
-[data-theme='minimal'] .bcard::before {
-  width: 2px;
-  background: var(--chalk);
-  opacity: 0.5;
-}
-
-[data-theme='minimal'] .vignette {
-  display: none;
-}
-
-/* Grand hall: the violet hangs in the air, so the vignette has to be deeper
-   than the arena alone would make it. */
-[data-theme='gala'] .vignette {
-  opacity: 1.15;
-}
-
 /* ══════════════════════════════════════════════════════════
    Compositions
    ─────────────────────────────────────────────────────────
@@ -2598,138 +2525,6 @@ body.on-home[data-theme='minimal'] {
    the stage and the type.
    ══════════════════════════════════════════════════════════ */
 
-/* ── what a competitor is, at any width ────────────────────
-   A tile with a portrait above a score, a row with the face
-   small and the number at the end, or a ruled line of type.
-   This holds at every size, because it is the theme's voice
-   rather than its floor plan. */
-[data-theme='prime'] .player {
-  width: auto;
-  flex-direction: row;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 16px 10px 10px;
-  text-align: left;
-}
-
-[data-theme='prime'] .player__ava {
-  width: clamp(44px, 3.6vw, 66px);
-  height: clamp(44px, 3.6vw, 66px);
-  margin: 0;
-  font-size: clamp(18px, 1.5vw, 26px);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tc) 70%, transparent);
-}
-
-[data-theme='prime'] .player__name {
-  flex: 1;
-  font-size: clamp(15px, 1.3vw, 23px);
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-[data-theme='prime'] .player__pts {
-  margin: 0;
-  padding: 0;
-  font-size: clamp(26px, 2.3vw, 44px);
-}
-
-[data-theme='minimal'] .player {
-  width: auto;
-  flex-direction: row;
-  align-items: baseline;
-  gap: 14px;
-  padding: 10px 2px;
-  border: 0;
-  border-top: 1px solid var(--hair);
-  border-radius: 0;
-  text-align: left;
-}
-
-/* A face is a thumbnail here, not a portrait: this theme is set in type. */
-[data-theme='minimal'] .player__ava {
-  width: 26px;
-  height: 26px;
-  margin: 0;
-  align-self: center;
-  font-size: 12px;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tc) 60%, transparent);
-}
-
-[data-theme='minimal'] .player__name {
-  flex: 1;
-  font-size: clamp(15px, 1.25vw, 22px);
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
-}
-
-[data-theme='minimal'] .player__pts {
-  margin: 0;
-  padding: 0;
-  font-size: clamp(22px, 1.9vw, 34px);
-  text-shadow: none;
-}
-
-[data-theme='gala'] .player__ava {
-  width: clamp(120px, 11vw, 220px);
-  height: clamp(120px, 11vw, 220px);
-}
-
-/* สนามแข่ง — a squad sheet. Shirt-number discipline: everyone the same
-   width, the name clipped rather than the row re-flowed. */
-[data-theme='stadium'] .player {
-  border-radius: var(--r-card);
-  border-color: color-mix(in srgb, var(--tc) 46%, var(--edge));
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--tc) 14%, transparent), transparent 62%),
-    rgba(var(--deck), 0.9);
-}
-
-[data-theme='stadium'] .player__ava {
-  border-radius: 6px;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tc) 80%, transparent);
-}
-
-[data-theme='stadium'] .player__name {
-  text-transform: none;
-  letter-spacing: 0.01em;
-  font-weight: 600;
-}
-
-[data-theme='stadium'] .player__pts {
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-/* บรอดเวย์ — a playbill card: the portrait above a hairline, the name set
-   below it the way a poster credits a cast. */
-[data-theme='broadway'] .player {
-  padding-top: 18px;
-  background:
-    radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--tc) 20%, transparent), transparent 70%),
-    rgba(var(--deck), 0.88);
-  border-color: var(--plate-edge);
-}
-
-[data-theme='broadway'] .player__ava {
-  box-shadow:
-    0 0 0 2px rgba(255, 207, 139, 0.45),
-    0 0 36px -8px color-mix(in srgb, var(--tc) 80%, transparent);
-}
-
-[data-theme='broadway'] .player__name {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--hair);
-  font-family: var(--display);
-  font-weight: 400;
-  letter-spacing: 0.02em;
-}
-
-[data-theme='broadway'] .player__pts {
-  font-family: var(--display);
-  font-weight: 700;
-}
-
 /* ── where the furniture stands needs a wide frame ─────────
    These compositions assume the frame a studio screen gives
    them. Rather than undo them below that width — a fight
@@ -2738,7 +2533,6 @@ body.on-home[data-theme='minimal'] {
    that fits, still wearing the theme's colour, type and
    card shape. */
 @media (min-width: 1001px) {
-
 
 /* ── arena: a head-up display ──────────────────────────────
    Scores ride high, right under the rail, and the whole
@@ -2768,449 +2562,302 @@ body.on-home[data-theme='minimal'] {
   justify-content: flex-start;
 }
 
-/* ── prime time: two podiums and a centre plate ────────────
-   The set, not the HUD. Each team owns a full-height column
-   with its people standing beneath its score, and the rules
-   hold the middle like the plate above a real stage. Reading
-   runs down a column, the way an audience looks at a team. */
-[data-theme='prime'] body:not(.solo) .board {
-  grid-template-columns: 1fr minmax(200px, 0.7fr) 1fr;
-  grid-template-rows: auto auto 1fr;
-  grid-template-areas:
-    'crew  .     tools'
-    'ateam plate bteam'
-    'alist plate blist';
-  column-gap: clamp(16px, 3vw, 54px);
+/* ── สกอร์แบทเทิล ──────────────────────────────────────────
+   Panels across the top, the cast in two blocks beneath
+   their own panel. Same floor plan as the arena: the
+   difference between these two shows is the surface, not
+   the furniture. */
+[data-theme='battle'] body:not(.solo) .board {
+  grid-template-rows: minmax(min-content, var(--rail-h)) auto 1fr auto;
 }
 
-[data-theme='prime'] body:not(.solo) .rail,
-[data-theme='prime'] body:not(.solo) .scores,
-[data-theme='prime'] body:not(.solo) .rosters {
-  display: contents;
+[data-theme='battle'] body:not(.solo) .scores {
+  gap: clamp(16px, 2.6vw, 44px);
 }
 
-[data-theme='prime'] body:not(.solo) .rail__left { grid-area: crew; }
-[data-theme='prime'] body:not(.solo) .rail__right { grid-area: tools; justify-self: end; }
-[data-theme='prime'] body:not(.solo) .team--a { grid-area: ateam; }
-[data-theme='prime'] body:not(.solo) .team--b { grid-area: bteam; }
-[data-theme='prime'] body:not(.solo) #rosterA { grid-area: alist; }
-[data-theme='prime'] body:not(.solo) #rosterB { grid-area: blist; }
-
-[data-theme='prime'] body:not(.solo) .rules {
-  grid-area: plate;
-  align-self: center;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 22px 18px 20px;
-  text-align: center;
+[data-theme='battle'] body:not(.solo) .rosters {
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(16px, 2.6vw, 44px);
 }
 
-[data-theme='prime'] body:not(.solo) .rules em {
-  border-left: 0;
-  border-top: 1px solid var(--plate-edge);
-  padding: 8px 0 0;
-  margin: 8px 0 0;
-}
-
-[data-theme='prime'] body:not(.solo) .team--a,
-[data-theme='prime'] body:not(.solo) .team--b {
-  text-align: center;
-}
-
-[data-theme='prime'] body:not(.solo) .team__score {
-  font-size: clamp(66px, 9vw, 150px);
-}
-
-/* People stand in a column under their team, as a line-up rather than a shelf
-   of cards: portrait, name, score — the shape of a running order. */
-[data-theme='prime'] body:not(.solo) .roster {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-content: stretch;
-  align-items: stretch;
+[data-theme='battle'] body:not(.solo) .roster {
   justify-content: center;
-  gap: 8px;
-  padding-top: clamp(10px, 2vh, 22px);
+  align-content: flex-start;
+}
 }
 
-/* ── minimal: an editorial spread ──────────────────────────
-   Nothing is centred and nothing is decorated. The scores
-   stack down the left at a size that carries across a studio,
-   the competitors read as a table of names and numbers on the
-   right, and the space between them does the work that a box
-   would have done. */
-[data-theme='minimal'] body:not(.solo) .board {
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  grid-template-rows: auto 1fr 1fr auto;
-  grid-template-areas:
-    'crew  tools'
-    'tally alist'
-    'tally blist'
-    'note  note';
-  column-gap: clamp(28px, 6vw, 110px);
-}
+/* ══════════════════════════════════════════════════════════
+   สกอร์แบทเทิล
+   ─────────────────────────────────────────────────────────
+   A printed board on a lit page. Everything here follows
+   from that: the paper carries a woven tint, the ribbons
+   run off the corners the way a title card's do, the score
+   sits on flip-board tiles, and nothing glows, because
+   nothing on paper does.
 
-[data-theme='minimal'] body:not(.solo) .rail,
-[data-theme='minimal'] body:not(.solo) .rosters {
-  display: contents;
-}
+   No markup of its own. The tiles are the figure cells
+   setFigures already writes, the lamps beside MATCH POINT
+   are the dots the state line already has, and the ribbons
+   are the vignette wearing a different coat.
+   ══════════════════════════════════════════════════════════ */
 
-[data-theme='minimal'] body:not(.solo) .rail__left { grid-area: crew; }
-[data-theme='minimal'] body:not(.solo) .rail__right { grid-area: tools; justify-self: end; }
-[data-theme='minimal'] body:not(.solo) .scores { grid-area: tally; }
-/* The two line-ups meet in the middle and read as one ruled table, the way a
-   results page is set, rather than as two separate boxes. */
-[data-theme='minimal'] body:not(.solo) #rosterA {
-  grid-area: alist;
-  align-self: end;
-}
+/* ── the page ──────────────────────────────────────────── */
 
-[data-theme='minimal'] body:not(.solo) #rosterB {
-  grid-area: blist;
-  align-self: start;
-}
-
-[data-theme='minimal'] body:not(.solo) .rules {
-  grid-area: note;
-  justify-self: start;
-  align-self: end;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  backdrop-filter: none;
-  align-items: baseline;
-  gap: 8px;
-}
-
-[data-theme='minimal'] body:not(.solo) .rules b {
-  font-size: clamp(20px, 1.6vw, 28px);
-}
-
-[data-theme='minimal'] body:not(.solo) .rules span,
-[data-theme='minimal'] body:not(.solo) .rules em {
-  font-size: clamp(12px, 1vw, 15px);
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-
-/* Two scores stacked, not facing each other: a list of two, left-aligned. */
-[data-theme='minimal'] body:not(.solo) .scores {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: clamp(8px, 2vh, 26px);
-}
-
-[data-theme='minimal'] body:not(.solo) .team--a,
-[data-theme='minimal'] body:not(.solo) .team--b {
-  text-align: left;
-}
-
-[data-theme='minimal'] body:not(.solo) .team__name {
-  font-size: clamp(16px, 1.5vw, 24px);
-  color: var(--mute);
-  letter-spacing: var(--label-tracking);
-  text-transform: var(--label-case);
-}
-
-[data-theme='minimal'] body:not(.solo) .team__score {
-  font-size: clamp(110px, 17vw, 260px);
-  line-height: 0.82;
-}
-
-[data-theme='minimal'] body:not(.solo) .roster {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  justify-content: flex-end;
-  gap: 0;
-}
-
-/* ── grand hall: the people are the picture ────────────────
-   Portraits take the middle of the frame at the size a gala
-   would give them, and the totals drop to a band across the
-   foot — the lower third of a broadcast, not a HUD. */
-[data-theme='gala'] body:not(.solo) .board {
-  grid-template-rows: minmax(min-content, var(--rail-h)) 1fr auto;
-}
-
-[data-theme='gala'] body:not(.solo) .rosters {
-  grid-row: 2;
-  grid-template-columns: auto auto;
-  justify-content: center;
-  align-items: center;
-  gap: clamp(16px, 3vw, 54px);
-}
-
-[data-theme='gala'] body:not(.solo) .roster {
-  align-content: center;
-  justify-content: flex-end;
-}
-
-[data-theme='gala'] body:not(.solo) .roster--b {
-  justify-content: flex-start;
-}
-
-[data-theme='gala'] body:not(.solo) .scores {
-  grid-row: 3;
-  gap: 0;
-  padding: 14px clamp(18px, 3vw, 40px);
-  background: var(--plate);
-  border: 1px solid var(--plate-edge);
-  border-radius: var(--r-plate);
-  box-shadow: var(--lift);
-}
-
-/* Each half of the band reads as a line: who, then how many. */
-[data-theme='gala'] body:not(.solo) .team {
-  display: flex;
-  align-items: baseline;
-  gap: clamp(12px, 2vw, 30px);
-}
-
-[data-theme='gala'] body:not(.solo) .team--a {
-  flex-direction: row;
-  border-right: 1px solid var(--hair);
-  padding-right: clamp(12px, 2vw, 30px);
-}
-
-[data-theme='gala'] body:not(.solo) .team--b {
-  flex-direction: row-reverse;
-  padding-left: clamp(12px, 2vw, 30px);
-}
-
-[data-theme='gala'] body:not(.solo) .team__name {
-  flex: 1;
-}
-
-[data-theme='gala'] body:not(.solo) .team__score {
-  font-size: clamp(44px, 5vw, 92px);
-  line-height: 1;
-  margin: 0;
-}
-
-[data-theme='gala'] body:not(.solo) .team__state {
-  flex: none;
-}
-
-
-/* ── solo keeps each theme's card shape ────────────────────
-   One competitor per card and no team totals, so the board
-   below the rail is a single list. Which list it is still
-   belongs to the theme: a bench of tiles, a column of rows,
-   or a ruled table of names. */
-[data-theme='prime'] body.solo .roster--solo,
-[data-theme='minimal'] body.solo .roster--solo {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-content: stretch;
-  /* A row stretched across a studio screen would put a name and its score at
-     opposite ends of the room. */
-  width: min(820px, 68vw);
-  gap: 8px;
-}
-
-[data-theme='minimal'] body.solo .roster--solo {
-  gap: 0;
-}
-
-[data-theme='minimal'] body.solo .solo,
-[data-theme='prime'] body.solo .solo {
-  align-items: center;
-}
-
-/* ── สนามแข่ง: the scorebug ────────────────────────────────
-   Sport does not give the totals half the frame. They live in
-   one strip at the top, both sides in the same bar so the eye
-   compares them without travelling, and everything below is
-   the squads on the field. */
-[data-theme='stadium'] body:not(.solo) .board {
-  grid-template-columns: 1fr auto 1fr;
-  grid-template-rows: auto auto minmax(0, 1fr);
-  grid-template-areas:
-    'crew  bug   tools'
-    '.     rule  .'
-    'field field field';
-  align-content: start;
-  gap: 10px 18px;
-}
-
-[data-theme='stadium'] body:not(.solo) .rail {
-  display: contents;
-}
-
-[data-theme='stadium'] body:not(.solo) .rail__left { grid-area: crew; align-self: center; }
-[data-theme='stadium'] body:not(.solo) .rail__right { grid-area: tools; justify-self: end; align-self: center; }
-
-[data-theme='stadium'] body:not(.solo) .scores {
-  grid-area: bug;
-  display: flex;
-  align-items: stretch;
-  gap: 0;
-  padding: 0;
-  border: 1px solid var(--plate-edge);
-  border-radius: var(--r-plate);
-  background: var(--plate);
-  box-shadow: var(--lift);
-  overflow: hidden;
-}
-
-[data-theme='stadium'] body:not(.solo) .team {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 16px;
-  margin: 0;
-  padding: 10px 22px;
-  border: 0;
-  border-radius: 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 22%, transparent), transparent);
-  box-shadow: none;
-}
-
-/* The two halves meet at one hairline, the way a bug divides them. */
-[data-theme='stadium'] body:not(.solo) .team--b {
-  flex-direction: row-reverse;
-  border-left: 1px solid var(--plate-edge);
-}
-
-[data-theme='stadium'] body:not(.solo) .team__name {
-  font-size: clamp(14px, 1.1vw, 20px);
-  white-space: nowrap;
-}
-
-[data-theme='stadium'] body:not(.solo) .team__score {
-  font-size: clamp(38px, 3.6vw, 68px);
-  line-height: 1;
-  min-width: 1.4ch;
-  text-align: center;
-}
-
-[data-theme='stadium'] body:not(.solo) .rules {
-  grid-area: rule;
-  justify-self: center;
-  padding: 5px 16px;
-  border-radius: 999px;
-  font-size: clamp(11px, 0.85vw, 14px);
-}
-
-[data-theme='stadium'] body:not(.solo) .rosters {
-  grid-area: field;
-  align-content: center;
-}
-
-/* ── บรอดเวย์: the proscenium ──────────────────────────────
-   The cast holds the centre under the light. The totals are
-   pushed out to the boxes at either side, where a house keeps
-   its numbers, and the match's terms hang over the stage like
-   a marquee. */
-[data-theme='broadway'] body:not(.solo) .board {
-  grid-template-columns: minmax(130px, auto) minmax(0, 1fr) minmax(130px, auto);
-  grid-template-rows: auto auto minmax(0, 1fr);
-  grid-template-areas:
-    'crew  tools   tools'
-    'mark  mark    mark'
-    'ateam cast    bteam';
-  gap: 14px 26px;
-}
-
-[data-theme='broadway'] body:not(.solo) .rail,
-[data-theme='broadway'] body:not(.solo) .scores {
-  display: contents;
-}
-
-[data-theme='broadway'] body:not(.solo) .rail__left { grid-area: crew; align-self: center; }
-[data-theme='broadway'] body:not(.solo) .rail__right { grid-area: tools; justify-self: end; align-self: center; }
-
-[data-theme='broadway'] body:not(.solo) .rules {
-  grid-area: mark;
-  justify-self: center;
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  padding: 12px 34px;
-  border-radius: var(--r-plate);
-  /* Bulbs, not a border: a marquee is lit around its edge. */
-  box-shadow:
-    inset 0 0 0 1px var(--plate-edge),
-    0 0 44px -14px var(--accent);
+/* A woven tint, not a texture: two hairline grids crossing at
+   45° so a flat cream does not read as a blown-out white on
+   camera. Kept under 4% or it moirés against the scan lines. */
+[data-theme='battle'] .vignette {
   background:
-    repeating-linear-gradient(90deg,
-      color-mix(in srgb, var(--accent) 65%, transparent) 0 3px,
-      transparent 3px 13px) top / 100% 2px no-repeat,
-    repeating-linear-gradient(90deg,
-      color-mix(in srgb, var(--accent) 65%, transparent) 0 3px,
-      transparent 3px 13px) bottom / 100% 2px no-repeat,
-    var(--plate);
-  text-align: center;
+    repeating-linear-gradient(45deg, rgba(16, 30, 53, 0.022) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(-45deg, rgba(16, 30, 53, 0.022) 0 1px, transparent 1px 7px);
 }
 
-[data-theme='broadway'] body:not(.solo) .team--a { grid-area: ateam; }
-[data-theme='broadway'] body:not(.solo) .team--b { grid-area: bteam; }
-
-/* A box at the side of the house: narrow, tall, the number stacked
-   under the name rather than beside it. */
-[data-theme='broadway'] body:not(.solo) .team {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin: 0;
-  padding: 20px 14px;
+/* Corner ribbons. One pseudo-element a side, over-tall so the
+   diagonal never shows an end, and masked so the bands fade
+   out before they reach anything that has to be read. */
+[data-theme='battle'] .vignette::before,
+[data-theme='battle'] .vignette::after {
+  content: '';
+  position: absolute;
+  top: -20vh;
+  bottom: -20vh;
+  width: clamp(88px, 10.5vw, 210px);
+  background: repeating-linear-gradient(
+    -54deg,
+    var(--ribbon) 0 1.9vw,
+    color-mix(in srgb, var(--ribbon) 50%, #ffffff) 1.9vw 2.5vw,
+    transparent 2.5vw 4.1vw,
+    var(--gold-band) 4.1vw 4.5vw,
+    transparent 4.5vw 8.2vw
+  );
+  --gold-band: #ffce4b;
+  -webkit-mask-image: linear-gradient(var(--mask-dir), #000 0%, rgba(0, 0, 0, 0.42) 34%, transparent 86%);
+  mask-image: linear-gradient(var(--mask-dir), #000 0%, rgba(0, 0, 0, 0.42) 34%, transparent 86%);
 }
 
-[data-theme='broadway'] body:not(.solo) .team__name {
-  font-size: clamp(13px, 1vw, 19px);
-  text-align: center;
+[data-theme='battle'] .vignette::before {
+  left: 0;
+  --ribbon: #0969d8;
+  --mask-dir: to right;
 }
 
-[data-theme='broadway'] body:not(.solo) .team__score {
-  font-size: clamp(56px, 5.4vw, 104px);
-  line-height: 0.95;
+[data-theme='battle'] .vignette::after {
+  right: 0;
+  --ribbon: #e63631;
+  --mask-dir: to left;
 }
 
-[data-theme='broadway'] body:not(.solo) .rosters {
-  grid-area: cast;
-  grid-template-columns: 1fr;
-  align-content: center;
-  justify-items: center;
+/* ── the score, on flip-board tiles ────────────────────── */
+
+/* The glyph is brass, the tile behind it is steel.
+   The numeral has to be real ink rather than a background
+   clipped to the text: within one stacking context an
+   element's background paints BEFORE its negative-z children,
+   so a clipped-background glyph would be buried by its own
+   tile. Ink paints after them, which is the whole trick here.
+   The warmth the reference puts in a five-stop gradient is
+   carried by the shadow stack instead — at the size this is
+   read from, that is the part the eye gets. */
+[data-theme='battle'] .team__score {
+  display: inline-flex;
+  gap: 0.09em;
+  text-shadow: none;
+  color: transparent;
 }
 
-/* Both sides stand on one stage; the colour of a card says which side. */
-[data-theme='broadway'] body:not(.solo) .roster {
-  grid-column: 1;
-  justify-content: center;
+[data-theme='battle'] .team__score i {
+  position: relative;
+  /* Its own stacking context, so the tile below can sit at z-index -1 and
+     still land above the panel's colour rather than behind it. */
+  isolation: isolate;
+  width: 0.72em;
+  color: #fff6da;
+  -webkit-text-fill-color: #fff6da;
+  text-shadow:
+    0 0.018em 0 #ffeab1,
+    0 0.036em 0 #f6d98f,
+    0 0.05em 0.04em rgba(6, 12, 25, 0.45);
 }
 
-[data-theme='broadway'] body:not(.solo) #rosterA { grid-row: 1; }
-[data-theme='broadway'] body:not(.solo) #rosterB { grid-row: 2; }
+[data-theme='battle'] .team__score i::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -0.08em -0.045em -0.07em;
+  border-radius: 0.1em;
+  background: linear-gradient(
+    #344157 0%,
+    #232e42 24%,
+    #1a2335 49.6%,
+    #111826 50.3%,
+    #222e41 100%
+  );
+  box-shadow:
+    inset 0 0.022em 0.018em rgba(255, 255, 255, 0.26),
+    inset 0 -0.03em 0 rgba(255, 255, 255, 0.07),
+    0 0.1em 0.2em -0.09em rgba(16, 30, 53, 0.55);
+}
 
-/* The stage is only as tall as it is: the cast fits inside it rather
-   than climbing over the marquee. */
-[data-theme='broadway'] body:not(.solo) .rosters {
-  min-height: 0;
-  gap: 12px;
+/* The hinge. A flip board is two halves, and the seam is the
+   one detail that says so from the back of the room. */
+[data-theme='battle'] .team__score i::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -0.04em;
+  right: -0.04em;
+  top: 50%;
+  height: max(1px, 0.016em);
+  background: rgba(9, 15, 29, 0.82);
+  box-shadow: 0 0.014em rgba(255, 255, 255, 0.16);
+}
+
+/* A tile does not swell when it lands; it is a physical thing. */
+[data-theme='battle'] .team__score.pop {
+  transform: none;
+}
+
+/* ── team and state ────────────────────────────────────── */
+
+[data-theme='battle'] .team__name {
+  font-weight: 700;
+  color: var(--chalk);
+}
+
+/* MATCH POINT in brass on ink, the way the title card sets it. */
+[data-theme='battle'] .team__state b {
+  color: #101e35;
+  background: linear-gradient(#fff3a2, #ffe65f 38%, #ffca2f 62%, #ffb71a);
+  box-shadow: 0 0.1em 0.5em -0.3em rgba(16, 30, 53, 0.6);
+  font-weight: 700;
+}
+
+[data-theme='battle'] .team__state i {
+  background: #ffce4b;
+  box-shadow: 0 0 0 1px rgba(16, 30, 53, 0.14);
+}
+
+/* ── the cast ──────────────────────────────────────────── */
+
+/* A card is a card of stock: white, square-shouldered, with
+   the team's colour as a printed bar along the foot rather
+   than a glow around the edge. */
+[data-theme='battle'] .player {
+  background: #ffffff;
+  border-color: rgba(16, 30, 53, 0.1);
+  backdrop-filter: none;
+  box-shadow:
+    0 0.6em 1.4em -0.9em rgba(16, 30, 53, 0.5),
+    inset 0 -4px 0 var(--tc);
   overflow: hidden;
 }
 
-[data-theme='broadway'] body:not(.solo) .roster {
-  min-height: 0;
-  align-content: center;
+[data-theme='battle'] .player__ava {
+  background: #f1f3f7;
+  box-shadow:
+    0 0 0 3px #ffffff,
+    0 0 0 6px var(--tc);
+  color: color-mix(in srgb, var(--tc) 70%, #101e35);
 }
 
-[data-theme='broadway'] body:not(.solo) .player {
-  width: clamp(120px, 8.6vw, 168px);
-  padding-top: 14px;
+[data-theme='battle'] .player__name {
+  font-weight: 600;
+  color: var(--chalk);
 }
 
-[data-theme='broadway'] body:not(.solo) .player__ava {
-  width: clamp(54px, 5vw, 88px);
-  height: clamp(54px, 5vw, 88px);
-  font-size: clamp(22px, 2.2vw, 38px);
+[data-theme='battle'] .player__pts {
+  font-weight: 800;
+  color: var(--tc);
+  text-shadow: none;
 }
+
+/* ── the team, as a lit panel ──────────────────────────── */
+
+/* The score belongs ON the team's colour, not beside it: that
+   is the one move that makes this read as a title card rather
+   than a web page with a coloured heading. The name sits at
+   the outer edge and the tiles at the inner one, so both
+   scores meet in the middle of the screen. */
+[data-theme='battle'] .team {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'name score'
+    'state score';
+  align-items: center;
+  column-gap: clamp(12px, 2vw, 30px);
+  /* Room for the tiles to clear the bulb rows top and bottom. */
+  padding: clamp(20px, 2.4vw, 34px) clamp(18px, 2.4vw, 34px);
+  border-radius: var(--r-plate);
+  background:
+    linear-gradient(
+      158deg,
+      color-mix(in srgb, var(--tc) 82%, #ffffff) 0%,
+      var(--tc) 42%,
+      color-mix(in srgb, var(--tc) 74%, #000000) 100%
+    );
+  box-shadow:
+    0 1.1em 2.2em -1.3em rgba(16, 30, 53, 0.65),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  position: relative;
+  overflow: hidden;
 }
+
+[data-theme='battle'] .team--b {
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'score name'
+    'score state';
+}
+
+/* Bulb rows along the top and bottom edge. A radial gradient
+   repeated, not markup: the panel already has two free
+   pseudo-elements and this needs nothing else. */
+[data-theme='battle'] .team::before,
+[data-theme='battle'] .team::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 7px;
+  background-image: radial-gradient(
+    circle at center,
+    rgba(255, 252, 232, 0.95) 0 1.4px,
+    rgba(255, 206, 75, 0.75) 1.4px 2.6px,
+    transparent 2.7px
+  );
+  background-size: 19px 7px;
+  background-repeat: repeat-x;
+  pointer-events: none;
+}
+
+[data-theme='battle'] .team::before { top: 5px; }
+[data-theme='battle'] .team::after { bottom: 5px; }
+
+/* Names ride the outer edge, tiles the inner one, so the two
+   scores meet in the middle of the screen with the names
+   bookending them. */
+[data-theme='battle'] .team--a { text-align: left; }
+[data-theme='battle'] .team--b { text-align: right; }
+
+[data-theme='battle'] .team__name {
+  grid-area: name;
+  color: #ffffff;
+  font-weight: 700;
+  text-shadow: 0 2px 10px rgba(16, 30, 53, 0.35);
+}
+
+[data-theme='battle'] .team__score {
+  grid-area: score;
+  font-size: clamp(52px, 7.6vw, 124px);
+  margin-top: 0;
+}
+
+[data-theme='battle'] .team__state {
+  grid-area: state;
+  margin: 6px 0 0;
+  height: auto;
+}
+
+[data-theme='battle'] .team--a .team__state { justify-content: flex-start; }
+[data-theme='battle'] .team--b .team__state { justify-content: flex-end; }

@@ -2,17 +2,22 @@
  * Looks.
  *
  * One scoreboard, several shows. A quiz recorded in a black box studio and a
- * prime-time game show on a gold set should not look like the same web page
- * with different team colours, so a theme here owns the whole picture: the
- * surfaces and type in CSS, and the stage behind them in three.js.
+ * bright variety show shot on paper-white staging should not look like the
+ * same web page with different team colours, so a theme here owns the whole
+ * picture: the surfaces and type in CSS, and the stage behind them in
+ * three.js — including whether there is a stage at all.
  *
  * A theme is part of a board's SETUP, not of the machine showing it. Pick the
  * look when you build the board the day before, and every laptop that opens
  * it in the studio is already dressed for that show.
  *
- * Adding one is this file and nothing else. Every rule in style.css reads
- * these variables rather than naming a colour, and the arena takes its whole
- * character from `stage`.
+ * Adding one is this file and the `[data-theme]` block at the foot of
+ * style.css. Every rule above that block reads these variables rather than
+ * naming a colour, and the arena takes its whole character from `stage`.
+ *
+ * Two looks, deliberately far apart: a dark arena with a 3D floor, and a
+ * printed-paper board with no stage at all. A theme that only swaps colours
+ * is not a different show, and six of those taught us the lesson.
  */
 
 /** Fallback for anything a theme leaves out, so a new theme can be three lines. */
@@ -79,216 +84,43 @@ const THEMES = [
   },
 
   {
-    id: 'prime',
-    name: 'เวทีไพรม์ไทม์',
-    blurb: 'เวทีจริง แสงสปอตไลต์ ทองบนกำมะหยี่ เส้นบางหรูหรา — เหมาะกับรายการใหญ่ช่วงหลัก',
+    id: 'battle',
+    name: 'สกอร์แบทเทิล',
+    blurb: 'กระดาษครีม หมึกกรมท่า ขอบทอง เลขอยู่บนป้ายพลิก — สว่าง อ่านขาด เหมาะกับรายการวาไรตี้ที่ถ่ายในสตูดิโอสว่าง',
     vars: {
-      '--void': '#0b0507',
-      '--deck': '38, 17, 23',
-      '--deck-hi': '54, 25, 33',
-      '--edge': 'rgba(233, 196, 118, 0.2)',
-      '--edge-hi': 'rgba(233, 196, 118, 0.45)',
-      '--hair': 'rgba(233, 196, 118, 0.16)',
-      '--chalk': '#fcf4e6',
-      '--mute': '#bb9f80',
-      '--accent': '#e9c476',
-      '--accent-ink': '#1d1006',
-      '--display': "'Noto Serif Thai', Georgia, serif",
-      '--score-weight': '700',
-      '--score-tracking': '0.005em',
-      '--label-tracking': '0.26em',
-      '--r-card': '18px',
-      '--r-chip': '999px',
-      '--r-plate': '22px',
-      '--plate': 'linear-gradient(180deg, rgba(var(--deck-hi), 0.78), rgba(var(--deck), 0.72))',
-      '--plate-edge': 'rgba(233, 196, 118, 0.3)',
-      '--lift': '0 26px 70px -30px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(233, 196, 118, 0.08)',
-      '--sheen': 'linear-gradient(100deg, transparent 38%, rgba(233, 196, 118, 0.1) 50%, transparent 62%)',
-    },
-    teams: { a: '#3f7fd0', b: '#c33b52' },
-    stage: {
-      clear: '#0b0507',
-      fog: '#190a0f',
-      fogDensity: 0.026,
-      gridFine: 0,
-      gridMajor: 0.46,
-      pool: 1.9,
-      warm: 0.5,
-      seam: '#f3d99a',
-      seamGain: 0.42,
-      dust: 0.55,
-      bloom: { strength: 0.34, radius: 1.05, threshold: 0.62 },
-      camera: { fov: 42, y: 8.2, z: 18.5 },
-    },
-  },
+      // Paper, not a void. Everything below follows from that one decision:
+      // the page is lit, so the ink is dark and the lift is a cast shadow
+      // instead of a glow.
+      '--void': '#fffbef',
+      '--deck': '255, 255, 255',
+      '--deck-hi': '255, 255, 255',
+      '--edge': 'rgba(16, 30, 53, 0.1)',
+      '--edge-hi': 'rgba(16, 30, 53, 0.24)',
+      '--hair': 'rgba(16, 30, 53, 0.08)',
+      '--chalk': '#101e35',
+      '--mute': '#6d7b95',
+      '--accent': '#ffce4b',
+      '--accent-ink': '#101e35',
 
-  {
-    id: 'minimal',
-    name: 'มินิมอลพรีเมียม',
-    blurb: 'ไม่มีฉาก ไม่มีลูกเล่น เหลือแต่ตัวเลขกับที่ว่าง อ่านง่ายที่สุดจากระยะไกล — เข้าได้กับทุกรายการ',
-    vars: {
-      '--void': '#0a0a0b',
-      '--deck': '19, 19, 21',
-      '--deck-hi': '28, 28, 31',
-      '--edge': 'rgba(255, 255, 255, 0.13)',
-      '--edge-hi': 'rgba(255, 255, 255, 0.34)',
-      '--hair': 'rgba(255, 255, 255, 0.1)',
-      '--chalk': '#fbfbfc',
-      '--mute': '#8b8b93',
-      '--accent': '#fbfbfc',
-      '--accent-ink': '#0a0a0b',
-      '--display': "'Anuphan Variable', 'Anuphan', system-ui, sans-serif",
-      '--score-weight': '300',
-      '--score-tracking': '-0.04em',
-      '--label-tracking': '0.3em',
-      '--r-card': '3px',
-      '--r-chip': '3px',
-      '--r-plate': '3px',
-      '--plate': 'transparent',
-      '--plate-edge': 'transparent',
-      '--lift': 'none',
-    },
-    // White against one warm accent: restrained, but still two scores a camera
-    // can tell apart across a studio. Two greys would not be.
-    teams: { a: '#fafafa', b: '#ff5c45' },
-    stage: { visible: false, clear: '#0a0a0b' },
-  },
-
-  {
-    id: 'stadium',
-    name: 'สนามแข่ง',
-    blurb: 'ถ่ายทอดสดกีฬา ไฟสปอตไลต์ส่องสนามหญ้า เส้นขาวคมชัด คะแนนอยู่ในแถบเดียวกันแบบสกอร์บั๊ก — เหมาะกับเกมแข่งขันที่มีผู้ชมในสนาม',
-    vars: {
-      '--void': '#04100a',
-      '--deck': '10, 26, 19',
-      '--deck-hi': '16, 38, 28',
-      '--edge': 'rgba(255, 255, 255, 0.16)',
-      '--edge-hi': 'rgba(255, 255, 255, 0.4)',
-      '--hair': 'rgba(255, 255, 255, 0.12)',
-      '--chalk': '#ffffff',
-      '--mute': '#8fae9d',
-      '--accent': '#eaff3c',
-      '--accent-ink': '#0c1a07',
-      '--display': "'Bai Jamjuree', system-ui, sans-serif",
-      '--score-weight': '700',
-      '--score-tracking': '-0.015em',
-      '--label-tracking': '0.18em',
-      '--r-card': '8px',
-      '--r-chip': '4px',
-      '--r-plate': '10px',
-      '--plate': 'rgba(var(--deck), 0.88)',
-      '--plate-edge': 'rgba(255, 255, 255, 0.2)',
-      '--lift': '0 20px 54px -26px rgba(0, 0, 0, 0.95)',
-    },
-    teams: { a: '#2f6fe4', b: '#e23c2f' },
-    stage: {
-      clear: '#04100a',
-      fog: '#07180f',
-      fogDensity: 0.02,
-      // No fine lattice: a pitch is marked, not gridded.
-      gridFine: 0,
-      gridMajor: 1.5,
-      pool: 2.2,
-      warm: 0.22,
-      seam: '#ffffff',
-      seamGain: 0.6,
-      turf: '#1f7a3d',
-      turfMix: 0.72,
-      dust: 0.5,
-      bloom: { strength: 0.5, radius: 0.7, threshold: 0.55 },
-      // Lower and further out: a camera in the stand, not above the stage.
-      camera: { fov: 50, y: 7.4, z: 20 },
-    },
-  },
-
-  {
-    id: 'broadway',
-    name: 'บรอดเวย์',
-    blurb: 'โรงละคร ม่านกำมะหยี่ ไฟสปอตไลต์ดวงเดียวจับกลางเวที ชื่อผู้เล่นขึ้นป้ายแบบโปสเตอร์ละคร — เหมาะกับรายการร้องเพลงและโชว์เดี่ยว',
-    vars: {
-      '--void': '#120416',
-      '--deck': '38, 12, 42',
-      '--deck-hi': '58, 20, 62',
-      '--edge': 'rgba(255, 207, 139, 0.22)',
-      '--edge-hi': 'rgba(255, 207, 139, 0.5)',
-      '--hair': 'rgba(255, 207, 139, 0.16)',
-      '--chalk': '#fdeede',
-      '--mute': '#c6a2b8',
-      '--accent': '#ffcf6b',
-      '--accent-ink': '#2a1206',
-      '--display': "'Charm', 'Noto Serif Thai', serif",
-      '--score-weight': '700',
-      '--score-tracking': '0em',
-      '--label-tracking': '0.3em',
-      '--r-card': '14px',
-      '--r-chip': '999px',
-      '--r-plate': '18px',
-      '--plate': 'rgba(var(--deck), 0.9)',
-      '--plate-edge': 'rgba(255, 207, 139, 0.3)',
-      '--lift': '0 30px 70px -30px rgba(0, 0, 0, 0.95)',
-      '--sheen':
-        'radial-gradient(130% 80% at 50% -10%, rgba(255, 207, 139, 0.16), transparent 60%)',
-    },
-    teams: { a: '#58c7d8', b: '#ff7ab8' },
-    stage: {
-      clear: '#120416',
-      fog: '#24082a',
-      fogDensity: 0.03,
-      // Stage boards, not a lattice. One pool of light, thrown warm.
-      gridFine: 0,
-      gridMajor: 0.3,
-      pool: 2.6,
-      warm: 0.85,
-      seam: '#ffcf6b',
-      seamGain: 0.3,
-      turf: '#5a1840',
-      turfMix: 0.5,
-      dust: 1.6,
-      bloom: { strength: 0.62, radius: 1.15, threshold: 0.4 },
-      camera: { fov: 40, y: 8.6, z: 17 },
-    },
-  },
-
-  {
-    id: 'gala',
-    name: 'แกรนด์ฮอลล์',
-    blurb: 'เวทีหรูผสมพลังนีออน ม่วงลึกตัดทอง มีมิติแต่ยังเร้าใจ — ทางสายกลางที่ใช้ได้เกือบทุกงาน',
-    vars: {
-      '--void': '#07061a',
-      '--deck': '23, 20, 52',
-      '--deck-hi': '34, 29, 74',
-      '--edge': 'rgba(196, 174, 255, 0.18)',
-      '--edge-hi': 'rgba(196, 174, 255, 0.42)',
-      '--hair': 'rgba(196, 174, 255, 0.12)',
-      '--chalk': '#f2edff',
-      '--mute': '#9a93c8',
-      '--accent': '#f0cf8a',
-      '--accent-ink': '#1a1230',
       '--display': "'Kanit', system-ui, sans-serif",
-      '--score-weight': '500',
-      '--label-tracking': '0.2em',
-      '--r-card': '14px',
+      '--body': "'Kanit', system-ui, sans-serif",
+      '--score-weight': '800',
+      '--score-tracking': '0',
+      '--label-tracking': '0.16em',
+
+      '--r-card': '16px',
+      '--r-chip': '999px',
       '--r-plate': '18px',
-      '--plate': 'linear-gradient(180deg, rgba(var(--deck-hi), 0.72), rgba(var(--deck), 0.66))',
-      '--plate-edge': 'rgba(196, 174, 255, 0.26)',
-      '--lift': '0 24px 64px -28px rgba(0, 0, 0, 0.95)',
-      '--sheen': 'linear-gradient(100deg, transparent 40%, rgba(240, 207, 138, 0.08) 50%, transparent 60%)',
+
+      '--plate': '#ffffff',
+      '--plate-edge': 'rgba(16, 30, 53, 0.12)',
+      '--lift': '0 16px 34px -20px rgba(16, 30, 53, 0.5)',
+      '--sheen': 'none',
     },
-    teams: { a: '#5f8cff', b: '#ff5ea8' },
-    stage: {
-      clear: '#07061a',
-      fog: '#0e0a2c',
-      fogDensity: 0.022,
-      gridFine: 0.5,
-      gridMajor: 0.8,
-      pool: 1.7,
-      warm: 0.35,
-      seam: '#f0cf8a',
-      seamGain: 0.75,
-      dust: 1.3,
-      bloom: { strength: 0.58, radius: 0.95, threshold: 0.44 },
-      camera: { fov: 44, y: 9, z: 18 },
-    },
+    teams: { a: '#0969d8', b: '#e63631' },
+    // No stage: this board is a printed thing on a lit page, and a 3D floor
+    // under it would be a window cut into the paper.
+    stage: { visible: false, clear: '#fffbef' },
   },
 ];
 

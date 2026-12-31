@@ -18,10 +18,28 @@
  * it needs a typo to even attempt.
  *
  * Layers put the cascade in writing rather than leaving it to whoever wrote
- * the longest selector. `themes` is NOT a layer: a theme only ever sets
- * custom properties, and `html[data-theme=x]` already outranks `:root`.
+ * the longest selector.
+ *
+ * A THEME IS A LAYOUT, not a palette. That sentence used to read "a theme
+ * only ever sets custom properties" and it was wrong in a way that cost the
+ * สกอร์แบทเทิล look its whole shape: tokens cannot move a grid, so a theme
+ * restricted to tokens can only ever recolour. Two themes here do not differ
+ * in hue — they differ in where the score sits.
+ *
+ * So a theme lives in two places, and the split is not arbitrary:
+ *
+ *   themes.css    its tokens. In `tokens`, because the browser has to hold
+ *                 these before the first frame (see index.html's boot script)
+ *                 and because a look chip previews a theme by wearing them.
+ *   looks/<id>.css  its LAYOUT and its shapes. In `looks`, after `components`,
+ *                 because re-laying out the board means overriding exactly
+ *                 the rules the components just set.
+ *
+ * Every theme in core/themes.js has a file in looks/, even the one whose look
+ * is the component default — an empty-ish file that says so is how the next
+ * theme learns where its layout goes. tokens.test.mjs fails if one is missing.
  */
-@layer reset, tokens, base, layout, components, utilities;
+@layer reset, tokens, base, layout, components, looks, utilities;
 
 @import './fonts.css';
 @import './reset.css' layer(reset);
@@ -30,3 +48,8 @@
 @import './tokens.stage.css' layer(tokens);
 @import './themes.css' layer(tokens);
 @import './base.css' layer(base);
+
+/* The looks. Order between them does not matter: each is scoped to its own
+   [data-theme] and no board wears two. */
+@import './looks/arena.css' layer(looks);
+@import './looks/battle.css' layer(looks);

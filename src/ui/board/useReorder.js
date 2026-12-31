@@ -32,7 +32,13 @@ export function useReorder(players, onOrder) {
     });
 
     grip.current = { row, cards, at, id, x0: event.clientX, moved: false, pointer: event.pointerId };
-    row.setPointerCapture?.(event.pointerId);
+    // NO pointer capture here, and that is the whole point. The face is a
+    // button that awards +1 on click, and a captured pointer drags `click`
+    // along with it: the browser fires the click on the CAPTURE ELEMENT, not
+    // on what the finger was over. Capturing the row on pointerdown therefore
+    // sent every click to the row, the button's handler never ran, and
+    // pressing a face silently scored nothing. Capture is taken in `move`,
+    // once the gesture has proved itself a drag.
     setHeld({ id, at, to: at, dx: 0 });
   }
 
@@ -43,8 +49,15 @@ export function useReorder(players, onOrder) {
     const dx = event.clientX - g.x0;
     // A click is a point, a drag is a journey. Under 6px it is still a tap, so
     // the card stays put and the +1 underneath still fires on release.
-    if (!g.moved && Math.abs(dx) < 6) return;
-    g.moved = true;
+    if (!g.moved) {
+      if (Math.abs(dx) < 6) return;
+      g.moved = true;
+      // Now it is a drag, so take the pointer. Two things follow, and both are
+      // wanted: moves keep arriving after the finger leaves the row, and the
+      // release lands on the row instead of the face — so carrying a card to a
+      // new slot does not also award a point on the way down.
+      g.row.setPointerCapture?.(event.pointerId);
+    }
 
     const over = g.cards.filter((c) => c.mid < event.clientX).length;
     setHeld({
@@ -61,7 +74,8 @@ export function useReorder(players, onOrder) {
     if (!g || g.pointer !== event.pointerId) return;
 
     const to = held?.to ?? g.at;
-    g.row.releasePointerCapture?.(event.pointerId);
+    // Only if it was ever taken: a tap never captures.
+    if (g.row.hasPointerCapture?.(event.pointerId)) g.row.releasePointerCapture(event.pointerId);
     grip.current = null;
     setHeld(null);
 

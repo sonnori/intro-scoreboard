@@ -70,7 +70,10 @@ html[data-theme='battle'],
   --stage-deck-hi: 255, 255, 255;
 
   --stage-ink: #101e35;
-  --stage-ink-mute: #6d7b95;
+  /* 4.56:1 on the paper. #6d7b95 read better on screen but measured 4.13,
+     and the smallest text wearing it — a card's "เพิ่มคน", the rules plate —
+     is exactly the text somebody squints at from the far side of a studio. */
+  --stage-ink-mute: #66748d;
 
   --stage-edge: rgba(16, 30, 53, 0.1);
   --stage-edge-hi: rgba(16, 30, 53, 0.24);

@@ -1,0 +1,31 @@
+/*
+ * อารีน่านีออน — the look the components already describe.
+ *
+ * Deliberately almost empty, and the emptiness is the content.
+ *
+ * The board's default layout IS this theme: a scoreline across the top, the
+ * two rosters below it, a 3D floor behind the lot. Restating those rules here
+ * would mean two copies of one layout, and the second copy is always the one
+ * that goes stale.
+ *
+ * The file exists anyway so that every theme in core/themes.js has a home for
+ * its layout — a theme with no file is how a look quietly decays into a
+ * palette, which is exactly what happened to สกอร์แบทเทิล. tokens.test.mjs
+ * holds that open.
+ *
+ * WHAT WAS HERE AND WHY IT ISN'T. A vignette on .look, to darken the corners
+ * so the floor's glow read as light in a room. Nobody asked for it, and the
+ * arithmetic kills it: read off the live framebuffer, the floor's brighter
+ * stretches sit around rgb(39,69,83) and the seam peaks near rgb(118,107,126).
+ * Lay 55% black over that and they become rgb(18,31,37) and rgb(53,48,57) —
+ * the floor stops being lit and the one thing this theme exists for is gone.
+ * three.js already fogs its own distance; a second vignette in CSS was
+ * solving a problem the scene had solved.
+ *
+ * Anything painted here sits OVER the floor, not behind it. Check a candidate
+ * against measured pixels rather than a screenshot: the browser pane
+ * composites this canvas unreliably and has shown the same frame as flat
+ * black and as flat saturated colour, neither of which was what WebGL drew.
+ */
+
+/* (no paint) */

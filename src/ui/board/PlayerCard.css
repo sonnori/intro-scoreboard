@@ -5,7 +5,7 @@
     flex-direction: column;
     align-items: center;
     gap: var(--sp-2);
-    width: var(--card-w, clamp(148px, 11vw, 212px));
+    width: var(--stage-card-w);
     padding: var(--sp-4) var(--sp-3) var(--sp-3);
     border: 1px solid var(--stage-plate-edge);
     border-radius: var(--stage-r-card);

@@ -95,7 +95,16 @@ export function BoardPage() {
           : null;
 
   return (
-    <div class="stage-root board">
+    <div class={`stage-root board ${solo ? 'board--solo' : ''}`}>
+      {/*
+        The look's own canvas. Empty on purpose: a theme paints its page
+        furniture here — สกอร์แบทเทิล puts the woven paper tint and the two
+        corner ribbons on it — without any of that reaching the DOM a
+        component owns. Decoration, so it is hidden from assistive tech and
+        takes no pointer.
+      */}
+      <div class="look" aria-hidden="true" />
+
       <Stage
         stage={theme.value.stage}
         teamA={state.teams.a.color}

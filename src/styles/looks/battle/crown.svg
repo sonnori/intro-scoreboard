@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 38 29" width="152" height="116">
+<defs>
+<linearGradient id="sb-brass" x1=".2" y1="0" x2=".7" y2="1"><stop stop-color="#ffd65e" /><stop offset=".24" stop-color="#fff59e" /><stop offset=".51" stop-color="#ffc53d" /><stop offset=".87" stop-color="#ffaf26" /><stop offset="1" stop-color="#ffdc63" /></linearGradient>
+</defs>
+<g id="sb-laurel" fill="url(#sb-brass)">
+  <path d="M3 8 13 14 19 4 25 14 35 8 31 23H7Z" /><path d="M7.5 25H30.5L30 27.5H8Z" />
+  <circle cx="2.8" cy="7.45" r="1.93" /><circle cx="19" cy="3.24" r="2.25" /><circle cx="35.2" cy="7.45" r="1.93" />
+ </g>
+</svg>

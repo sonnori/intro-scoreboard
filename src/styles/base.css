@@ -57,8 +57,11 @@ h4 {
   box-shadow: var(--ui-focus);
 }
 
-/* Scoped to the board so a theme cannot reach the app's focus ring. */
-.stage-root :focus-visible {
+/* Scoped to the board so a theme cannot reach the app's focus ring. The
+   sheets are siblings of the board, not children of it — see BoardPage —
+   so a sheet that chose the stage's colours asks for the ring by name. */
+.stage-root :focus-visible,
+.sheet--on-stage :focus-visible {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--stage-accent) 55%, transparent);
 }
 

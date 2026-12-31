@@ -3,19 +3,31 @@
  *
  * This file is the proof that a theme here is a LAYOUT. Not one rule below
  * recolours something อารีน่า already drew in a different hue; they move the
- * score onto the team's own panel, stand the two panels side by side with
- * each team's roster directly beneath it, and put the whole thing on paper.
+ * score onto the team's own panel, FUSE that panel to the team's roster into
+ * a single card, stand the two cards either side of a medallion, and put the
+ * whole thing on paper under a title.
  * อารีน่า floats a scoreline over a 3D floor and hangs both rosters under it.
  * Same markup, same components, two boards that do not look related.
  *
- * It needs no markup of its own. The tiles are the figure cells <Figures>
- * already writes, the panels are the scoreline's two sides, and the ribbons
- * are the empty .look canvas wearing a coat.
+ * It needs almost no markup of its own. The tiles are the figure cells
+ * <Figures> already writes, the card is the scoreline's side welded to the
+ * roster's wrapper, the medallion is the dash between the scores, and the
+ * ribbons and the title are the empty .board__look canvas and a pseudo on
+ * .board__main. Two spans in Scoreline.jsx carry the crown and the rule above
+ * the name, and those exist only because every pseudo here is already spent.
+ *
+ * The graphics in ./battle/ come from the handoff this look is drawn from.
+ * They are under 4 kB each, so Vite inlines them into this stylesheet and the
+ * title never arrives a frame after the board.
+ *
+ * Every selector below is rooted at `.board` on purpose, and test/looks.test.mjs
+ * refuses any that is not. A look is the board's business; the front door, the
+ * sheets and the swatches are the app's.
  */
 
 /* ══ the page ══════════════════════════════════════════════════════════ */
 
-[data-theme='battle'] .look {
+[data-theme='battle'] .board .board__look {
   /* A woven tint, not a texture: two hairline grids crossing at 45° so flat
      cream does not read as blown-out white on camera. Kept under 4% or it
      moirés against the scan lines. */
@@ -24,202 +36,411 @@
     repeating-linear-gradient(-45deg, rgba(16, 30, 53, 0.022) 0 1px, transparent 1px 7px);
 }
 
-/* Corner ribbons, the way a title card's run off the frame. One pseudo a
-   side, over-tall so the diagonal never shows an end, and masked so the
-   bands are gone before they reach anything that has to be read. */
-[data-theme='battle'] .look::before,
-[data-theme='battle'] .look::after {
+/*
+ * Ribbons across all four corners, the way a title card's run off the frame.
+ *
+ * Two pseudos, four corners: each pseudo covers the whole viewport and paints
+ * TWO background layers, one anchored at each of its corners and sized to a
+ * corner-shaped box. The angle is what makes them read as corners rather than
+ * as stripes down an edge — 135deg puts 0% of the gradient line at the top
+ * left, 45deg puts it at the bottom left, so the two sets mirror each other
+ * across the middle exactly as a printed card's do.
+ *
+ * No mask. The stop list simply runs out — everything past 17% of the
+ * gradient line is transparent — so the bands end where they should instead
+ * of being faded out of a longer pattern.
+ */
+[data-theme='battle'] .board .board__look::before,
+[data-theme='battle'] .board .board__look::after {
   content: '';
   position: absolute;
-  top: -20vh;
-  bottom: -20vh;
-  width: clamp(76px, 9vw, 190px);
-  --gold-band: #ffce4b;
-  background: repeating-linear-gradient(
-    -54deg,
-    var(--ribbon) 0 1.9vw,
-    color-mix(in srgb, var(--ribbon) 50%, #ffffff) 1.9vw 2.5vw,
-    transparent 2.5vw 4.1vw,
-    var(--gold-band) 4.1vw 4.5vw,
-    transparent 4.5vw 8.2vw
-  );
-  -webkit-mask-image: linear-gradient(var(--mask-dir), #000 0%, rgba(0, 0, 0, 0.42) 34%, transparent 86%);
-  mask-image: linear-gradient(var(--mask-dir), #000 0%, rgba(0, 0, 0, 0.42) 34%, transparent 86%);
+  inset: 0;
+  --gold: #ffd65e;
+  --band-stops:
+    transparent 0 1%,
+    var(--c) 1% 9.6%,
+    transparent 9.6% 11.4%,
+    var(--gold) 11.4% 14%,
+    transparent 14% 16.6%,
+    color-mix(in srgb, var(--c) 58%, #ffffff) 16.6% 20.4%,
+    transparent 20.4% 100%;
+  background-repeat: no-repeat;
+  background-size: clamp(320px, 46vw, 880px) clamp(240px, 52vh, 640px);
 }
 
-[data-theme='battle'] .look::before {
-  left: 0;
-  --ribbon: #0969d8;
-  --mask-dir: to right;
+[data-theme='battle'] .board .board__look::before {
+  --c: #0969d8;
+  background-image:
+    linear-gradient(135deg, var(--band-stops)),
+    linear-gradient(45deg, var(--band-stops));
+  background-position: left top, left bottom;
 }
 
-[data-theme='battle'] .look::after {
-  right: 0;
-  --ribbon: #e63631;
-  --mask-dir: to left;
+[data-theme='battle'] .board .board__look::after {
+  --c: #e63631;
+  background-image:
+    linear-gradient(225deg, var(--band-stops)),
+    linear-gradient(315deg, var(--band-stops));
+  background-position: right top, right bottom;
 }
 
 /* ══ the board, re-laid out ════════════════════════════════════════════ */
 
 /*
- * Each team gets a column: its panel, then its own people under it. อารีน่า
- * reads top-to-bottom (one scoreline, then everyone); this reads
- * left-to-right (two teams, each entire). Scoring is the same act in both,
- * but here your eye never has to travel between a number and the faces it
- * belongs to.
+ * Title, then two cards, then the rules.
  *
- * display: contents is what makes it possible without touching the markup:
- * it dissolves the two wrapper boxes so the panels and the rosters land on
- * THIS grid. A theme that cannot do this can only ever recolour.
+ * Each team gets a column, and its panel and its people are the SAME card:
+ * row-gap is zero between them and the two halves close each other off, so
+ * the eye reads one object per team instead of a coloured bar with some cards
+ * loose underneath it. อารีน่า reads top-to-bottom — one scoreline, then
+ * everyone; this reads left-to-right, two teams, each entire.
+ *
+ * display: contents is what makes it possible without touching the markup: it
+ * dissolves the scoreline and the sides wrapper so the panels, the medallion
+ * and the rosters all land on THIS grid. A theme that cannot do this can only
+ * ever recolour.
  */
 [data-theme='battle'] .board:not(.board--solo) .board__main {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto auto 1fr auto;
   grid-template-areas:
+    'crest   crest'
     'panel-a panel-b'
     'team-a  team-b'
     'foot    foot';
-  column-gap: clamp(var(--sp-4), 2.4vw, var(--sp-10));
-  row-gap: clamp(var(--sp-4), 2.2vh, var(--sp-8));
+  /* Wide enough for the medallion to sit in the gap without touching either
+     card. The medallion is sized from the same scale. */
+  column-gap: clamp(54px, 5.6vw, 104px);
+  row-gap: 0;
+  justify-content: stretch;
+  /* Both from Board.css, where .board__main is a centred flex column. Left
+     alone, `align-items: center` centres every grid item INSIDE its row, and
+     the card comes apart: the panel floats up, the roster's half floats down,
+     and a stripe of paper opens between two halves that are supposed to be
+     one object. */
+  align-items: stretch;
+  padding: clamp(var(--sp-2), 1.4vh, var(--sp-5)) clamp(var(--sp-4), 2.4vw, var(--sp-10))
+    clamp(var(--sp-4), 2vh, var(--sp-8));
 }
-
-/* People sit directly under their own panel, not floating in the middle of
-   the column — the free height goes to the row the rules plate ends up in,
-   which is the only row that can spare it. */
-[data-theme='battle'] .board__side { align-self: start; }
-[data-theme='battle'] .board__foot { align-self: end; }
 
 [data-theme='battle'] .board:not(.board--solo) .scoreline,
 [data-theme='battle'] .board:not(.board--solo) .board__sides {
   display: contents;
 }
 
-[data-theme='battle'] .scoreline__side { grid-area: panel-a; }
-[data-theme='battle'] .scoreline__side--b { grid-area: panel-b; }
-[data-theme='battle'] .board__side:nth-child(1) { grid-area: team-a; }
-[data-theme='battle'] .board__side:nth-child(2) { grid-area: team-b; }
-[data-theme='battle'] .board__foot { grid-area: foot; }
+[data-theme='battle'] .board .scoreline__side { grid-area: panel-a; }
+[data-theme='battle'] .board .scoreline__side--b { grid-area: panel-b; }
+[data-theme='battle'] .board .board__side:nth-child(1) { grid-area: team-a; }
+[data-theme='battle'] .board .board__side:nth-child(2) { grid-area: team-b; }
+[data-theme='battle'] .board .board__foot { grid-area: foot; }
 
-/* The dash between two scores means nothing once each score is on its own
-   panel — the gap says it. */
-[data-theme='battle'] .scoreline__mid { display: none; }
-
-/* On a phone the columns become one, and a team stays whole: panel, its
-   people, then the other team. Not all panels and then all people. */
-@media (max-width: 760px) {
-  [data-theme='battle'] .board:not(.board--solo) .board__main {
-    grid-template-columns: 1fr;
-    grid-template-rows: none;
-    grid-template-areas:
-      'panel-a'
-      'team-a'
-      'panel-b'
-      'team-b'
-      'foot';
-  }
+/* The free height goes to the foot, not to a gap in the middle of a card. */
+[data-theme='battle'] .board .board__foot {
+  align-self: end;
+  margin-top: clamp(var(--sp-4), 2.4vh, var(--sp-8));
 }
 
-/* ══ the team, as a lit panel ══════════════════════════════════════════ */
+/* ── the title ─────────────────────────────────────────── */
+
+/*
+ * The lockup, as a pseudo. It is pure decoration — nothing in it is read out,
+ * nothing in it changes — so it has no business being an element, and a board
+ * that is not wearing this look has no title at all.
+ */
+[data-theme='battle'] .board .board__main::before {
+  content: '';
+  /* Solo leaves .board__main a column flex, where across-the-page centring is
+     align-self, not justify-self. Said here so the one-person board gets its
+     title centred too; the grid below restates it in the grid's own terms. */
+  align-self: center;
+  width: min(520px, 42vw);
+  aspect-ratio: 447 / 92;
+  margin-bottom: clamp(var(--sp-2), 1.6vh, var(--sp-5));
+  background: url('./battle/title.svg') center / contain no-repeat;
+}
+
+[data-theme='battle'] .board:not(.board--solo) .board__main::before {
+  grid-area: crest;
+  justify-self: center;
+  align-self: start;
+}
+
+/*
+ * Solo stacks three objects under the title — the people, the standings, the
+ * rules — where the two-team board stacks two. At the size the team board
+ * wears it, the title pushed the rules plate off the bottom of a 1440×810
+ * screen, and a studio display that scrolls is a studio display with the
+ * answer hidden. So the title gives up the room.
+ */
+[data-theme='battle'] .board.board--solo .board__main {
+  gap: clamp(var(--sp-2), 1.5vh, var(--sp-5));
+  padding-bottom: clamp(var(--sp-1), 1vh, var(--sp-3));
+}
+
+[data-theme='battle'] .board.board--solo .board__main::before {
+  width: min(400px, 34vw);
+  margin-bottom: 0;
+}
+
+/* ── the medallion ─────────────────────────────────────── */
+
+/*
+ * The dash between two scores means nothing once each score is on its own
+ * panel. The element stays, spans both panel columns, and centres a medallion
+ * in the gap between them — which is the one place on this board where
+ * something can sit on top of both cards at once.
+ */
+[data-theme='battle'] .board:not(.board--solo) .scoreline__mid {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-items: center;
+  align-content: center;
+  gap: var(--sp-2);
+  z-index: 3;
+  pointer-events: none;
+}
+
+[data-theme='battle'] .board .scoreline__v { display: none; }
+
+[data-theme='battle'] .board .scoreline__mid::before {
+  content: '';
+  width: clamp(52px, 5.2vw, 96px);
+  aspect-ratio: 1;
+  background: url('./battle/vs.svg') center / contain no-repeat;
+  filter: drop-shadow(0 0.08em 0.16em rgba(16, 30, 53, 0.4));
+}
+
+/* ── one team, one card ────────────────────────────────── */
 
 /*
  * The score sits ON the team's colour. That single move is what makes this
  * read as a title card rather than a web page with a coloured heading. Name
- * at the outer edge, tiles at the inner one, so the two scores meet in the
- * middle of the screen with the names bookending them.
+ * at the outer edge, tiles at the inner one, so the two scores meet either
+ * side of the medallion with the names bookending them.
+ *
+ * This half closes the TOP of the card: rounded above, square below, and no
+ * shadow underneath, because the roster's wrapper is the same card's floor.
  */
-[data-theme='battle'] .scoreline__side {
-  display: grid;
-  /* Both columns hug their content and the pair is pushed to the INNER edge,
-     so the two scores land either side of the screen's centre line with the
-     names just outside them. Stretching them apart — name at the far outer
-     edge, score at the far inner one — left 450px of flat colour in between
-     and read as a gap rather than as a title card. */
-  grid-template-columns: auto auto;
-  justify-content: end;
-  grid-template-areas:
-    'name  score'
-    'flag  score';
-  align-items: center;
-  column-gap: clamp(var(--sp-3), 1.8vw, var(--sp-6));
-  /* Room for the tiles to clear the bulb rows top and bottom. */
-  padding: clamp(18px, 2.2vw, 30px) clamp(16px, 2.2vw, 30px);
-  border-radius: var(--stage-r-plate);
-  background: linear-gradient(
-    158deg,
-    color-mix(in srgb, var(--team) 82%, #ffffff) 0%,
-    var(--team) 42%,
-    color-mix(in srgb, var(--team) 74%, #000000) 100%
-  );
-  box-shadow:
-    0 1.1em 2.2em -1.3em rgba(16, 30, 53, 0.65),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+[data-theme='battle'] .board .scoreline__side {
   position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'kick crest'
+    'name score'
+    'flag score';
+  align-items: center;
+  column-gap: clamp(var(--sp-3), 2vw, var(--sp-8));
+  row-gap: 2px;
+  padding: clamp(14px, 1.9vh, 26px) clamp(26px, 3.4vw, 60px) clamp(14px, 1.9vh, 26px)
+    clamp(18px, 2.4vw, 42px);
+  border: 2px solid var(--card-edge);
+  border-bottom: 0;
+  border-radius: var(--card-r) var(--card-r) 0 0;
   overflow: hidden;
   text-align: left;
-  /* row-gap only. A `gap: 0` here would silently wipe the column-gap set
-     above — the tile then sits flush against the name and its 5px overhang
-     paints straight over the last glyph. */
-  row-gap: 0;
+  background:
+    radial-gradient(
+      128% 150% at 16% -10%,
+      color-mix(in srgb, var(--team) 64%, #ffffff) 0%,
+      transparent 58%
+    ),
+    linear-gradient(
+      162deg,
+      color-mix(in srgb, var(--team) 88%, #ffffff) 0%,
+      var(--team) 44%,
+      color-mix(in srgb, var(--team) 78%, #000000) 100%
+    );
+  box-shadow: 0 -0.5em 1.4em -0.9em rgba(16, 30, 53, 0.4);
 }
 
-[data-theme='battle'] .scoreline__side--b {
-  justify-content: start;
+[data-theme='battle'] .board .scoreline__side--b {
+  padding-right: clamp(18px, 2.4vw, 42px);
+  padding-left: clamp(26px, 3.4vw, 60px);
+  grid-template-columns: auto 1fr;
   grid-template-areas:
-    'score  name'
-    'score  flag';
+    'crest kick'
+    'score name'
+    'score flag';
   text-align: right;
 }
 
-/* Bulb rows along the top and bottom edge. A repeated radial gradient, not
-   markup: the panel already has two free pseudo-elements. */
-[data-theme='battle'] .scoreline__side::before,
-[data-theme='battle'] .scoreline__side::after {
+/* The card's own geometry, stated once so the two halves cannot disagree. */
+[data-theme='battle'] .board .scoreline__side,
+[data-theme='battle'] .board .board__side {
+  --card-r: clamp(16px, 1.6vw, 26px);
+  --card-edge: rgba(16, 30, 53, 0.1);
+}
+
+/*
+ * Bulb rows along the top and bottom edge of the panel — BOTH of them in one
+ * pseudo, two background layers of the same repeating radial pinned to
+ * opposite edges. They have to share, because the other pseudo is the checks
+ * and the panel has only two.
+ */
+[data-theme='battle'] .board .scoreline__side::before {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 7px;
-  background-image: radial-gradient(
-    circle at center,
-    rgba(255, 252, 232, 0.95) 0 1.4px,
-    rgba(255, 206, 75, 0.75) 1.4px 2.6px,
-    transparent 2.7px
-  );
-  background-size: 19px 7px;
-  background-repeat: repeat-x;
+  inset: 7px clamp(10px, 1.4vw, 22px);
+  z-index: 2;
   pointer-events: none;
+  --bulbs: radial-gradient(
+    circle at center,
+    rgba(255, 252, 232, 0.98) 0 1.5px,
+    rgba(255, 206, 75, 0.8) 1.5px 2.8px,
+    transparent 2.9px
+  );
+  background-image: var(--bulbs), var(--bulbs);
+  background-position: top center, bottom center;
+  background-repeat: repeat-x, repeat-x;
+  background-size: 21px 8px, 21px 8px;
 }
 
-[data-theme='battle'] .scoreline__side::before { top: 5px; }
-[data-theme='battle'] .scoreline__side::after { bottom: 5px; }
+/* A skewed check field behind the tiles, fading out before it reaches the
+   team's name. Low contrast on purpose: it is paper grain at camera distance
+   and a pattern only up close. */
+[data-theme='battle'] .board .scoreline__side::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: repeating-conic-gradient(
+    from 45deg at 50% 50%,
+    rgba(255, 255, 255, 0.085) 0 25%,
+    transparent 0 50%
+  );
+  background-size: 52px 52px;
+  -webkit-mask-image: linear-gradient(var(--checks), #000 0%, rgba(0, 0, 0, 0.3) 44%, transparent 76%);
+  mask-image: linear-gradient(var(--checks), #000 0%, rgba(0, 0, 0, 0.3) 44%, transparent 76%);
+}
 
-[data-theme='battle'] .scoreline__name {
+[data-theme='battle'] .board .scoreline__side { --checks: to left; }
+[data-theme='battle'] .board .scoreline__side--b { --checks: to right; }
+
+/* Everything that is read sits above both pseudos. */
+[data-theme='battle'] .board .scoreline__kick,
+[data-theme='battle'] .board .scoreline__crest,
+[data-theme='battle'] .board .scoreline__name,
+[data-theme='battle'] .board .scoreline__flag,
+[data-theme='battle'] .board .scoreline__pts {
+  position: relative;
+  z-index: 1;
+}
+
+/* The rule above the name. The handoff puts a kicker there — TEAM BLUE — and
+   this board already says which team it is in the team's own words, so what
+   is left is the rule itself. */
+[data-theme='battle'] .board .scoreline__kick {
+  grid-area: kick;
+  display: block;
+  align-self: end;
+  justify-self: start;
+  width: clamp(44px, 5vw, 86px);
+  height: 3px;
+  border-radius: 2px;
+  margin-bottom: 7px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.25));
+}
+
+[data-theme='battle'] .board .scoreline__side--b .scoreline__kick {
+  justify-self: end;
+  background: linear-gradient(270deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.25));
+}
+
+[data-theme='battle'] .board .scoreline__name {
   grid-area: name;
   color: #ffffff;
-  font-weight: 700;
-  font-size: clamp(var(--fs-md), 1.5vw, var(--fs-xl));
-  text-shadow: 0 2px 10px rgba(16, 30, 53, 0.35);
+  font-weight: 800;
+  font-size: clamp(var(--fs-xl), 2.9vw, 54px);
+  line-height: 1.12;
+  letter-spacing: 0;
+  text-transform: none;
+  text-shadow: 0 2px 12px rgba(16, 30, 53, 0.32);
 }
 
-[data-theme='battle'] .scoreline__flag {
+/* ── the badge ─────────────────────────────────────────── */
+
+/*
+ * A gold plate with a bar either side, skewed with the rest of the lockup.
+ * `:empty` is the switch: Scoreline.jsx renders nothing at all when there is
+ * no match point, so there is no badge to see and the row keeps its height
+ * from min-height rather than from a non-breaking space.
+ */
+[data-theme='battle'] .board .scoreline__flag {
   grid-area: flag;
-  margin-top: 4px;
-  color: #fff6da;
-  opacity: 0.92;
+  justify-self: start;
+  position: relative;
+  min-height: clamp(26px, 2.6vh, 34px);
+  margin-top: 8px;
+  padding: 5px clamp(12px, 1.2vw, 20px);
+  color: #16233d;
+  font-size: clamp(var(--fs-sm), 1.05vw, var(--fs-lg));
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
+  transform: skewX(-11deg);
+  border-radius: 5px;
+  background: linear-gradient(#ffee8b 0%, #ffe65f 31%, #ffca2f 70%, #ffb71a 100%);
+  box-shadow:
+    0 2px 0 #e99813,
+    0 0.5em 1em -0.6em rgba(16, 30, 53, 0.5);
 }
 
-/* The score is what the camera is pointed at and what the room reads from
-   the back. On a 1366-wide board this is ~123px against a name at ~20px:
-   the ratio is the point, not the number. */
-[data-theme='battle'] .scoreline__pts {
-  grid-area: score;
-  font-size: clamp(64px, 9vw, 150px);
-  line-height: 1;
-  color: #fff6da;
+[data-theme='battle'] .board .scoreline__side--b .scoreline__flag {
+  justify-self: end;
 }
 
-/* ══ the score, on flip-board tiles ════════════════════════════════════ */
+[data-theme='battle'] .board .scoreline__flag:empty {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+[data-theme='battle'] .board .scoreline__flag::before,
+[data-theme='battle'] .board .scoreline__flag::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 5px;
+  border-radius: 2px;
+  background: #ffdf54;
+  box-shadow: 0 0 0 1px rgba(233, 152, 19, 0.5);
+}
+
+[data-theme='battle'] .board .scoreline__flag::before { left: -11px; }
+[data-theme='battle'] .board .scoreline__flag::after { right: -11px; }
+
+[data-theme='battle'] .board .scoreline__flag:empty::before,
+[data-theme='battle'] .board .scoreline__flag:empty::after {
+  display: none;
+}
+
+/* ── the crest ─────────────────────────────────────────── */
+
+/* A laurel crown over the team that is ahead, stars over the one that is not.
+   Centred on the tiles, because that is the thing it is a verdict on. */
+[data-theme='battle'] .board .scoreline__crest {
+  grid-area: crest;
+  display: block;
+  justify-self: center;
+  align-self: end;
+  width: clamp(58px, 6.4vw, 116px);
+  height: clamp(18px, 2vh, 30px);
+  margin: -6px 0 4px;
+  background: url('./battle/stars.svg') center bottom / contain no-repeat;
+}
+
+[data-theme='battle'] .board .scoreline__side.is-leading .scoreline__crest {
+  width: clamp(30px, 3.2vw, 56px);
+  background-image: url('./battle/crown.svg');
+}
+
+/* ── the score, on flip-board tiles ────────────────────── */
 
 /*
  * The glyph is brass, the tile behind it is steel.
@@ -229,69 +450,376 @@
  * its negative-z children, so a clipped-background glyph would be buried by
  * its own tile. Ink paints after them, which is the whole trick.
  */
-[data-theme='battle'] .scoreline__pts .figure {
+[data-theme='battle'] .board .scoreline__pts {
+  grid-area: score;
+  display: flex;
+  gap: clamp(5px, 0.55vw, 11px);
+  font-size: clamp(54px, 7.6vw, 128px);
+  line-height: 1;
+  color: #fff6da;
+  /*
+   * A tile is PAINTED outside the text box it belongs to — the pseudo below
+   * insets by -0.17em at the top and -0.15em at the bottom to make a glyph
+   * look seated on a plate. Layout never sees that, so without this margin
+   * the grid sizes the row to the text alone, the plate grows past it, and
+   * the bulb rows end up running straight across the number. Stated in em so
+   * it tracks the font size the clamp above lands on.
+   */
+  margin: 0.19em 0 0.18em;
+}
+
+/*
+ * The hinge rod. One bar behind the whole number, so it shows in the gap
+ * between two tiles and pokes out a little at either end — which is what a
+ * flip board looks like and what a line drawn per tile cannot be.
+ */
+[data-theme='battle'] .board .scoreline__pts::before {
+  content: '';
+  position: absolute;
+  left: -0.085em;
+  right: -0.085em;
+  top: 50%;
+  height: 0.052em;
+  transform: translateY(-50%);
+  border-radius: 0.026em;
+  background: linear-gradient(#39455c, #141c2d 52%, #2a3448);
+  box-shadow: 0 0.012em 0.02em rgba(255, 255, 255, 0.14);
+}
+
+[data-theme='battle'] .board .scoreline__pts .figure {
   position: relative;
   /* Its own stacking context, so the tile below can sit at z-index -1 and
      still land above the panel's colour rather than behind it. */
   isolation: isolate;
-  width: 0.72em;
-  color: #fff6da;
-  -webkit-text-fill-color: #fff6da;
+  width: 0.78em;
+  color: #fff4d2;
+  -webkit-text-fill-color: #fff4d2;
   text-shadow:
     0 0.018em 0 #ffeab1,
-    0 0.036em 0 #f6d98f,
-    0 0.05em 0.04em rgba(6, 12, 25, 0.45);
+    0 0.036em 0 #f3d184,
+    0 0.056em 0.045em rgba(6, 12, 25, 0.5);
 }
 
-[data-theme='battle'] .scoreline__pts .figure::before {
+[data-theme='battle'] .board .scoreline__pts .figure::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: -0.08em -0.045em -0.07em;
-  border-radius: 0.1em;
+  inset: -0.17em -0.06em -0.15em;
+  border-radius: 0.085em;
   background: linear-gradient(
-    #344157 0%,
-    #232e42 24%,
-    #1a2335 49.6%,
-    #111826 50.3%,
-    #222e41 100%
+    #3b475e 0%,
+    #28334a 23%,
+    #1b2439 49.5%,
+    #0e1524 50.4%,
+    #212c40 100%
   );
   box-shadow:
-    inset 0 0.022em 0.018em rgba(255, 255, 255, 0.26),
+    inset 0 0.022em 0.018em rgba(255, 255, 255, 0.3),
     inset 0 -0.03em 0 rgba(255, 255, 255, 0.07),
-    0 0.1em 0.2em -0.09em rgba(16, 30, 53, 0.55);
+    0 0.1em 0.2em -0.08em rgba(16, 30, 53, 0.6);
 }
 
-/* The hinge. A flip board is two halves, and the seam is the one detail that
-   says so from the back of the room. */
-[data-theme='battle'] .scoreline__pts .figure::after {
+/* The seam, drawn per tile so it stays crisp at any size. The rod behind
+   shows through the gaps; this is the line across the tile itself. */
+[data-theme='battle'] .board .scoreline__pts .figure::after {
   content: '';
   position: absolute;
   z-index: -1;
-  left: -0.04em;
-  right: -0.04em;
+  left: -0.055em;
+  right: -0.055em;
   top: 50%;
   height: max(1px, 0.016em);
-  background: rgba(9, 15, 29, 0.82);
-  box-shadow: 0 0.014em rgba(255, 255, 255, 0.16);
+  background: rgba(9, 15, 29, 0.85);
+  box-shadow: 0 0.014em rgba(255, 255, 255, 0.17);
 }
 
-/* ══ the people ════════════════════════════════════════════════════════ */
+/*
+ * The flap turning over.
+ *
+ * <Figures> marks a cell `data-turn` for half a second after its digit
+ * changes and says nothing about what that should look like; this is where a
+ * split-flap board answers. The cell rotates about the hinge that is already
+ * drawn across it, darkening as it goes edge-on, so the tile and the numeral
+ * turn together — which they must, because the tile IS the cell's own pseudo.
+ *
+ * CSS, not the three.js in stage/confetti.js, and the two are not a
+ * preference: one element turning on one axis is a compositor transform with
+ * nothing to download, and WebGL here would cost 600 kB to do it worse.
+ */
+[data-theme='battle'] .board .scoreline__pts {
+  perspective: 900px;
+}
 
-[data-theme='battle'] .pcard {
+[data-theme='battle'] .board .scoreline__pts .figure[data-turn] {
+  animation: battle-flap 360ms cubic-bezier(0.35, 0, 0.25, 1);
+}
+
+@keyframes battle-flap {
+  0% {
+    transform: rotateX(0deg);
+    filter: none;
+  }
+  47% {
+    transform: rotateX(-86deg);
+    filter: brightness(0.5);
+  }
+  53% {
+    transform: rotateX(86deg);
+    filter: brightness(0.5);
+  }
+  100% {
+    transform: rotateX(0deg);
+    filter: none;
+  }
+}
+
+/* The player's own number does not flip — eight of them turning at once on
+   every point would be a board that twitches. It lands, which is what a
+   number written by hand does. */
+[data-theme='battle'] .board .pcard__pts .figure[data-turn] {
+  animation: battle-land 300ms var(--ease-out);
+}
+
+@keyframes battle-land {
+  0% {
+    transform: translateY(-0.26em) scale(1.22);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='battle'] .board .scoreline__pts .figure[data-turn],
+  [data-theme='battle'] .board .pcard__pts .figure[data-turn] {
+    animation: none;
+  }
+}
+
+/* ══ the roster, as the card's lower half ══════════════════════════════ */
+
+/*
+ * White body, square where it meets the panel, rounded and barred where the
+ * card ends. This element used to be a transparent wrapper; it is the floor
+ * of the card now, which is why BoardPage hands it the team's colour.
+ */
+[data-theme='battle'] .board .board__side {
+  position: relative;
+  padding: clamp(var(--sp-3), 1.6vh, var(--sp-5)) clamp(var(--sp-2), 1vw, var(--sp-4))
+    clamp(var(--sp-4), 2vh, var(--sp-6));
   background: #ffffff;
-  box-shadow:
-    0 0.6em 1.4em -0.9em rgba(16, 30, 53, 0.5),
-    inset 0 -4px 0 var(--team);
+  border: 2px solid var(--card-edge);
+  border-top: 0;
+  border-radius: 0 0 var(--card-r) var(--card-r);
+  box-shadow: 0 1em 2em -1.1em rgba(16, 30, 53, 0.55);
 }
 
-[data-theme='battle'] .pcard__name {
+/* The bar that closes the card. The handoff ends every card on one and it is
+   the detail that stops the white body looking like it ran out of page. */
+[data-theme='battle'] .board .board__side::after {
+  content: '';
+  position: absolute;
+  left: clamp(var(--sp-3), 1.4vw, var(--sp-6));
+  right: clamp(var(--sp-3), 1.4vw, var(--sp-6));
+  bottom: clamp(7px, 0.9vh, 13px);
+  height: 5px;
+  border-radius: 3px;
+  background: var(--team);
+  opacity: 0.92;
+}
+
+/*
+ * People as a row of cells, not a row of cards.
+ *
+ * Inside one card they are columns of a table: no border of their own, a
+ * hairline between neighbours, and a share of the width rather than a fixed
+ * one — the card decides how wide it is, so its people divide what is there.
+ * That is the opposite of the component default, and deliberately so: the
+ * default serves a board where the roster is loose on the page.
+ */
+[data-theme='battle'] .board .roster {
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 0;
+}
+
+/*
+ * Solo has no team panel and so no wrapper to be the card's floor — the
+ * roster IS the card there. Without this the hairline cells stand on bare
+ * paper with nothing holding them, which is what a rule written for the
+ * two-team board does to a board that has no teams.
+ */
+[data-theme='battle'] .board.board--solo .roster {
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: clamp(var(--sp-3), 1.6vh, var(--sp-5)) clamp(var(--sp-2), 1vw, var(--sp-4));
+  background: #ffffff;
+  border: 2px solid rgba(16, 30, 53, 0.1);
+  border-radius: clamp(16px, 1.6vw, 26px);
+  box-shadow: 0 1em 2em -1.1em rgba(16, 30, 53, 0.55);
+}
+
+[data-theme='battle'] .board.board--solo .pcard {
+  flex: 0 1 auto;
+  width: clamp(104px, 10vw, 168px);
+}
+
+[data-theme='battle'] .board .pcard {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  gap: 6px;
+  padding: clamp(var(--sp-1), 0.9vh, var(--sp-3)) clamp(4px, 0.5vw, 10px);
+  border: 0;
+  border-left: 1px solid rgba(16, 30, 53, 0.13);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+[data-theme='battle'] .board .pcard:first-child {
+  border-left: 0;
+}
+
+[data-theme='battle'] .board .pcard.is-lifted {
+  background: #ffffff;
+  border-radius: var(--r-md);
+  box-shadow: 0 1.2em 2.4em -1em rgba(16, 30, 53, 0.45);
+}
+
+/* A face scaled to its share of the card rather than to the viewport, so five
+   people and eight people both fit one row. */
+[data-theme='battle'] .board .pcard .face {
+  --face-size: clamp(52px, 6.4vw, 104px);
+}
+
+[data-theme='battle'] .board .pcard__name {
   font-weight: 600;
+  font-size: clamp(var(--fs-sm), 1.05vw, var(--fs-lg));
   color: var(--stage-ink);
 }
 
-[data-theme='battle'] .pcard__pts {
+[data-theme='battle'] .board .pcard__pts {
   font-weight: 800;
+  font-size: clamp(24px, 2.4vw, 42px);
   color: var(--team);
   text-shadow: none;
+}
+
+/* The way in for a new person, kept narrow so it reads as the end of the row
+   rather than as somebody with no face. */
+[data-theme='battle'] .board .roster__add {
+  flex: 0 0 auto;
+  width: clamp(44px, 4vw, 64px);
+  min-height: 0;
+  align-self: center;
+  gap: 0;
+  border: 0;
+  border-left: 1px solid rgba(16, 30, 53, 0.13);
+  border-radius: 0;
+  font-size: 0;
+}
+
+[data-theme='battle'] .board .roster__plus {
+  font-size: clamp(22px, 2.2vw, 32px);
+  font-weight: 300;
+}
+
+/*
+ * The standings, as the same card. A solo board shows two objects — the
+ * people and the order they are in — and on paper they have to be made of
+ * the same thing or the second one reads as a debug panel.
+ */
+[data-theme='battle'] .board.board--solo .solo {
+  width: min(680px, 100%);
+  padding: clamp(var(--sp-2), 1vh, var(--sp-3)) clamp(var(--sp-2), 1vw, var(--sp-4));
+  gap: 0;
+  background: #ffffff;
+  border: 2px solid rgba(16, 30, 53, 0.1);
+  border-radius: clamp(16px, 1.6vw, 26px);
+  box-shadow: 0 1em 2em -1.1em rgba(16, 30, 53, 0.55);
+}
+
+[data-theme='battle'] .board .solo__row {
+  background: none;
+  border-left: 0;
+  border-top: 1px solid rgba(16, 30, 53, 0.13);
+  border-radius: 0;
+  padding: 9px clamp(var(--sp-2), 1vw, var(--sp-4));
+}
+
+[data-theme='battle'] .board .solo__row:first-child {
+  border-top: 0;
+}
+
+[data-theme='battle'] .board .solo__row.is-leader {
+  background: color-mix(in srgb, var(--team) 7%, #ffffff);
+}
+
+/* The place number keeps the team's colour as a chip, which is what the
+   coloured left edge used to do before the rows became a table. */
+[data-theme='battle'] .board .solo__place {
+  color: #ffffff;
+  background: var(--team);
+  border-radius: var(--r-pill);
+  line-height: 20px;
+  font-weight: 800;
+}
+
+/* ══ the rules plate ═══════════════════════════════════════════════════ */
+
+[data-theme='battle'] .board .plate {
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.84);
+  border-color: rgba(16, 30, 53, 0.1);
+  box-shadow: 0 0.6em 1.4em -1em rgba(16, 30, 53, 0.4);
+}
+
+[data-theme='battle'] .board .plate__count {
+  color: #b07c09;
+}
+
+/* ══ narrow ════════════════════════════════════════════════════════════ */
+
+/* On a phone the columns become one, and a team stays whole: its card, then
+   the other team's. The medallion has nowhere to sit between two cards that
+   are stacked, so it goes. */
+@media (max-width: 760px) {
+  [data-theme='battle'] .board:not(.board--solo) .board__main {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'crest'
+      'panel-a'
+      'team-a'
+      'panel-b'
+      'team-b'
+      'foot';
+    column-gap: 0;
+  }
+
+  [data-theme='battle'] .board:not(.board--solo) .board__side:nth-child(1) {
+    margin-bottom: var(--sp-6);
+  }
+
+  [data-theme='battle'] .board:not(.board--solo) .scoreline__mid {
+    display: none;
+  }
+
+  [data-theme='battle'] .board .board__main::before {
+    width: min(360px, 76vw);
+  }
+
+  [data-theme='battle'] .board .roster {
+    flex-wrap: wrap;
+  }
+
+  [data-theme='battle'] .board .pcard {
+    flex: 1 0 28%;
+  }
 }

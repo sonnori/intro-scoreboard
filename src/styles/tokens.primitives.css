@@ -64,10 +64,12 @@
   --z-stage: -1;
   --z-board: 1;
   --z-rail: 10;
-  --z-drawer: 20;
-  --z-scrim: 30;
-  --z-sheet: 40;
   --z-toast: 50;
+  /* There were three more here — --z-drawer, --z-scrim, --z-sheet — and not
+     one of them was ever read. The sheets are <dialog> elements opened with
+     showModal(), so the browser puts them in the top layer above every
+     z-index on the page; a number here would have been a lie that the next
+     person reached for the first time stacking went wrong. */
 
   /*
    * How wide one digit is.

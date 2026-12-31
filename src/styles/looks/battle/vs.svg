@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="192" height="192">
+<defs>
+<linearGradient id="sb-brass" x1=".2" y1="0" x2=".7" y2="1"><stop stop-color="#ffd65e" /><stop offset=".24" stop-color="#fff59e" /><stop offset=".51" stop-color="#ffc53d" /><stop offset=".87" stop-color="#ffaf26" /><stop offset="1" stop-color="#ffdc63" /></linearGradient>
+<linearGradient id="sb-edge" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fff9f1" /><stop offset=".48" stop-color="#f9f8ef" /><stop offset=".62" stop-color="#e1dccd" /><stop offset="1" stop-color="#fffcee" /></linearGradient>
+</defs>
+<circle cx="48" cy="48" r="47" fill="url(#sb-edge)"/>
+    <circle cx="48" cy="48" r="42.4" fill="#111f35"/>
+    <circle cx="48" cy="48" r="37.6" stroke="url(#sb-brass)" stroke-width="1.2" fill="none"/>
+    <g fill="url(#sb-brass)" transform="translate(23 33) skewX(-9)">
+     <path d="M0 0H10L13 20 21 0H31L17 31H6Z"/>
+     <path d="M56 0V8H42L40 10 55 16V26L50 31H29V23H43L45 21 31 15V6L37 0Z"/>
+    </g>
+</svg>

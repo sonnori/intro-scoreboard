@@ -1,0 +1,68 @@
+/**
+ * รูปที่เก็บไว้ กับ url ที่บิลด์นี้เสิร์ฟจริง ไม่ใช่สิ่งเดียวกัน
+ *
+ * THE BUG THIS GUARDS. บนเว็บจริงไม่มีรูปใครขึ้นเลยสักคน ขึ้นเป็นตัวอักษรหมด
+ * ทั้งที่บนเครื่อง dev เห็นรูปครบ
+ *
+ * เหตุคือ url ของรูปในโฟลเดอร์ photos/ ไม่เหมือนกันระหว่าง dev กับ build —
+ * dev เสิร์ฟไฟล์ตรงที่มันวางอยู่ได้ url `/photos/ไนซ์.jpg` ส่วน build ทำสำเนา
+ * ติดแฮชแล้วได้ `/assets/ไนซ์-BXLDhGm.jpg` ตัวเลือกรูปเขียน url ที่ถืออยู่ตอน
+ * นั้นลง Firestore ตรง ๆ และคนตั้งกระดานบนเครื่อง dev แล้วไปเปิดจริงที่สตูดิโอ
+ * จากเว็บที่ deploy แล้ว ทุกรูปจึงชี้ไปที่ `/photos/…` ซึ่งเว็บจริงไม่มี
+ *
+ * ร้ายกว่านั้นคือ hosting ตั้ง rewrite ทุก path ไปที่ index.html เบราว์เซอร์จึง
+ * ได้ HTML กลับมาพร้อม **สถานะ 200** ไม่ใช่ 404 — ถอดรหัสเป็น JPEG ไม่ได้ จึง
+ * ยิง error แล้วตกไปเป็นตัวอักษร ถ้า hosting ตอบ 404 ตรง ๆ คงเห็นกันตั้งนานแล้ว
+ *
+ * ที่เก็บตอนนี้คือ `stock:<ชื่อ>` ซึ่งไม่ขยับตามบิลด์ แล้วแปลงเป็น url ตอนวาด
+ */
+import { readFileSync } from 'node:fs';
+import { REF, resolvePhoto, stockName, stockRef } from '../src/core/photoref.js';
+
+const ok = (c, m) => {
+  console.log(`${c ? '  ✓' : '  ✗ ล้มเหลว:'} ${m}`);
+  if (!c) process.exitCode = 1;
+};
+const is = (got, want, m) => ok(Object.is(got, want), `${m} — ได้ ${JSON.stringify(got)}`);
+
+// ชื่อไทยที่มีวรรณยุกต์กับช่องว่าง คือเคสจริงของกระดานนี้
+const DEV = '/photos/%E0%B8%AD%E0%B8%94%E0%B8%B4%E0%B9%8A%E0%B8%9A%20UNCLE%20BEN.jpg';
+const BUILT = '/assets/adib-BXLDhGm.jpg';
+const lookup = new Map([
+  ['อดิ๊บ UNCLE BEN', BUILT],
+  ['ก้อง', '/assets/kong-9xj2.jpg'],
+]);
+
+console.log('\nอ่านค่าที่เก็บไว้');
+
+is(stockName(stockRef('ก้อง')), 'ก้อง', 'stock:<ชื่อ> คืนชื่อ');
+is(stockName(DEV), 'อดิ๊บ UNCLE BEN', 'url แบบเก่าของ dev ก็อ่านชื่อออก ทั้งวรรณยุกต์และช่องว่าง');
+is(stockName(''), '', 'ไม่มีรูปก็ไม่มีชื่อ');
+is(stockName('data:image/jpeg;base64,AAAA'), '', 'รูปที่อัปโหลดเองไม่ใช่ของในโฟลเดอร์');
+is(stockName('/photos/%E0%zz.jpg'), '', 'path ที่ encode เสียไม่พัง แค่ไม่ใช่ของเรา');
+
+console.log('\nแปลงเป็น src ที่บิลด์นี้เสิร์ฟจริง');
+
+is(resolvePhoto(stockRef('อดิ๊บ UNCLE BEN'), lookup), BUILT, 'ชื่อ → url ของบิลด์นี้');
+is(resolvePhoto(DEV, lookup), BUILT, 'กระดานเก่าที่เก็บ url ของ dev ไว้ ก็ยังเห็นรูป');
+is(resolvePhoto('', lookup), '', 'ไม่มีรูปก็คืนค่าว่าง');
+{
+  const data = 'data:image/jpeg;base64,AAAA';
+  is(resolvePhoto(data, lookup), data, 'รูปที่อัปโหลดเองส่งผ่านไปตรง ๆ');
+}
+is(resolvePhoto(stockRef('คนที่ลบไฟล์ไปแล้ว'), lookup), '', 'ไฟล์หายไปแล้วคืนค่าว่าง ให้ตกไปเป็นตัวอักษร');
+is(REF, 'stock:', 'คำนำหน้าคือ stock:');
+
+console.log('\nไม่มีใครเก็บ url ลงกระดานอีก');
+
+{
+  const sheet = readFileSync(new URL('../src/ui/control/PlayerSheet.jsx', import.meta.url), 'utf8');
+  ok(!/photo:\s*person\.url/.test(sheet), 'ตัวเลือกรูปไม่เก็บ person.url ลงผู้เล่น');
+  ok(/photo:\s*stockRef\(/.test(sheet), 'เก็บเป็น stockRef(ชื่อ) แทน');
+
+  const face = readFileSync(new URL('../src/ui/board/Face.jsx', import.meta.url), 'utf8');
+  ok(/photoSrc\(photo\)/.test(face), 'Face แปลงค่าที่เก็บไว้เป็น src ก่อนใช้');
+  ok(!/src={photo}/.test(face), 'Face ไม่เอาค่าที่เก็บไว้ไปใส่ src ตรง ๆ');
+}
+
+console.log('');

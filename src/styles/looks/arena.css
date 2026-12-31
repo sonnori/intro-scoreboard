@@ -13,7 +13,8 @@
  * palette, which is exactly what happened to สกอร์แบทเทิล. tokens.test.mjs
  * holds that open.
  *
- * WHAT WAS HERE AND WHY IT ISN'T. A vignette on .look, to darken the corners
+ * WHAT WAS HERE AND WHY IT ISN'T. A vignette on .board__look, to darken the
+ * corners
  * so the floor's glow read as light in a room. Nobody asked for it, and the
  * arithmetic kills it: read off the live framebuffer, the floor's brighter
  * stretches sit around rgb(39,69,83) and the seam peaks near rgb(118,107,126).

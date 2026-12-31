@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { cast, commit, hidden, match, patchPlayer, say, withRoster } from '../../state/board.js';
 import { freeSoloColor, SWATCHES } from '../../core/palette.js';
 import { makePlayer, rosterOf } from '../../core/match.js';
-import { STOCK } from '../../core/stock.js';
+import { STOCK, stockRef } from '../../core/stock.js';
 import * as session from '../../data/session.js';
 import { Sheet } from '../bits/Sheet.jsx';
 import { Button } from '../bits/Button.jsx';
@@ -184,9 +184,14 @@ export function PlayerSheet({ open, seat, onClose }) {
                     key={person.url}
                     type="button"
                     class="psheet__person"
-                    onClick={() => seatPerson({ name: person.name, photo: person.url })}
+                    onClick={() => seatPerson({ name: person.name, photo: stockRef(person.name) })}
                   >
-                    <Face photo={person.url} name={person.name} color={teamColor} size="68px" />
+                    <Face
+                      photo={stockRef(person.name)}
+                      name={person.name}
+                      color={teamColor}
+                      size="68px"
+                    />
                     <span class="psheet__who">{person.name}</span>
                   </button>
                 ))}

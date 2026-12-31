@@ -95,90 +95,108 @@ export function BoardPage() {
           : null;
 
   return (
-    <div class={`stage-root board ${solo ? 'board--solo' : ''}`}>
+    <>
+      <div class={`stage-root board ${solo ? 'board--solo' : ''}`}>
+        {/*
+          The look's own canvas. Empty on purpose: a theme paints its page
+          furniture here — สกอร์แบทเทิล puts the woven paper tint and the two
+          corner ribbons on it — without any of that reaching the DOM a
+          component owns. Decoration, so it is hidden from assistive tech and
+          takes no pointer.
+
+          It is `board__look`, not `look`. `look` is the portal's swatch, and
+          while this file called its canvas that too, EVERY swatch on a
+          สกอร์แบทเทิล page — all 22 on the front door, the one in the
+          settings sheet — matched `[data-theme='battle'] .look` through
+          <html> and turned into a viewport-sized fixed overlay with ribbons
+          across it. Two components, one class name, and the theme leaked out
+          over the whole app.
+        */}
+        <div class="board__look" aria-hidden="true" />
+
+        <Stage
+          stage={theme.value.stage}
+          teamA={state.teams.a.color}
+          teamB={state.teams.b.color}
+          lead={lead(v)}
+          alert={alert}
+          energy={{
+            a: Math.min(1, (solo ? v.top : v.a) / Math.max(1, state.rules.target)),
+            b: Math.min(1, (solo ? v.top : v.b) / Math.max(1, state.rules.target)),
+          }}
+          pulse={pulse.value}
+          burst={burst.value}
+        />
+
+        <Rail
+          state={state}
+          view={v}
+          authed={access.value.authed}
+          degraded={access.value.degraded}
+          canUndo={session.logCanUndo(
+            (e) => e.match === state.matchNo && (e.team === 'solo') === solo,
+          )}
+          onUndo={undo}
+          onLog={() => setSheet('log')}
+          onSettings={() => guard(() => setSheet('settings'))}
+          onNewMatch={newMatch}
+          onSound={() => commit({ ...state, sound: !state.sound }, { scores: true })}
+          onUnlock={() => unlock()}
+        />
+
+        <main class="board__main">
+          {solo ? (
+            <>
+              <Roster
+                rosterKey="solo"
+                players={state.solo.players}
+                colorOf={(p) => p.color}
+                unit={unit}
+                view={v}
+                onAward={award}
+                onOpen={(key, id) => guard(() => setEditing({ rosterKey: key, id }))}
+                onOrder={(players) => setOrder('solo', players)}
+              />
+              <SoloTable view={v} unit={unit} />
+            </>
+          ) : (
+            <>
+              <Scoreline teams={state.teams} view={v} unit={unit} />
+              <div class="board__sides">
+                {['a', 'b'].map((side) => (
+                  <section class="board__side" key={side}>
+                    <Roster
+                      rosterKey={side}
+                      players={state.teams[side].players}
+                      color={state.teams[side].color}
+                      unit={unit}
+                      view={v}
+                      onAward={award}
+                      onOpen={(key, id) => guard(() => setEditing({ rosterKey: key, id }))}
+                      onOrder={(players) => setOrder(side, players)}
+                    />
+                  </section>
+                ))}
+              </div>
+            </>
+          )}
+
+          <div class="board__foot">
+            <RulesPlate state={state} view={v} />
+          </div>
+        </main>
+
+        <Winner view={v} teams={state.teams} onNext={newMatch} />
+      </div>
+
       {/*
-        The look's own canvas. Empty on purpose: a theme paints its page
-        furniture here — สกอร์แบทเทิล puts the woven paper tint and the two
-        corner ribbons on it — without any of that reaching the DOM a
-        component owns. Decoration, so it is hidden from assistive tech and
-        takes no pointer.
+        OUTSIDE the board, and that is the second half of the same fix. A
+        look may only style what is inside `.board`; leaving the sheets in
+        there would have let สกอร์แบทเทิล re-lay-out the settings form the
+        day somebody put a .pcard in it. A modal is the app's, not the
+        board's — it carries `sheet--on-stage` when it wants the theme's
+        colours, which is a choice it makes for itself.
       */}
-      <div class="look" aria-hidden="true" />
-
-      <Stage
-        stage={theme.value.stage}
-        teamA={state.teams.a.color}
-        teamB={state.teams.b.color}
-        lead={lead(v)}
-        alert={alert}
-        energy={{
-          a: Math.min(1, (solo ? v.top : v.a) / Math.max(1, state.rules.target)),
-          b: Math.min(1, (solo ? v.top : v.b) / Math.max(1, state.rules.target)),
-        }}
-        pulse={pulse.value}
-        burst={burst.value}
-      />
-
-      <Rail
-        state={state}
-        view={v}
-        authed={access.value.authed}
-        degraded={access.value.degraded}
-        canUndo={session.logCanUndo(
-          (e) => e.match === state.matchNo && (e.team === 'solo') === solo,
-        )}
-        onUndo={undo}
-        onLog={() => setSheet('log')}
-        onSettings={() => guard(() => setSheet('settings'))}
-        onNewMatch={newMatch}
-        onSound={() => commit({ ...state, sound: !state.sound }, { scores: true })}
-        onUnlock={() => unlock()}
-      />
-
-      <main class="board__main">
-        {solo ? (
-          <>
-            <Roster
-              rosterKey="solo"
-              players={state.solo.players}
-              colorOf={(p) => p.color}
-              unit={unit}
-              view={v}
-              onAward={award}
-              onOpen={(key, id) => guard(() => setEditing({ rosterKey: key, id }))}
-              onOrder={(players) => setOrder('solo', players)}
-            />
-            <SoloTable view={v} unit={unit} />
-          </>
-        ) : (
-          <>
-            <Scoreline teams={state.teams} view={v} unit={unit} />
-            <div class="board__sides">
-              {['a', 'b'].map((side) => (
-                <section class="board__side" key={side}>
-                  <Roster
-                    rosterKey={side}
-                    players={state.teams[side].players}
-                    color={state.teams[side].color}
-                    unit={unit}
-                    view={v}
-                    onAward={award}
-                    onOpen={(key, id) => guard(() => setEditing({ rosterKey: key, id }))}
-                    onOrder={(players) => setOrder(side, players)}
-                  />
-                </section>
-              ))}
-            </div>
-          </>
-        )}
-
-        <div class="board__foot">
-          <RulesPlate state={state} view={v} />
-        </div>
-      </main>
-
-      <Winner view={v} teams={state.teams} onNext={newMatch} />
-
       <Drawer open={sheet === 'settings'} onClose={() => setSheet(null)} />
       <LogSheet open={sheet === 'log'} onClose={() => setSheet(null)} />
       <PlayerSheet
@@ -186,6 +204,6 @@ export function BoardPage() {
         seat={editing}
         onClose={() => setEditing(null)}
       />
-    </div>
+    </>
   );
 }

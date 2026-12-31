@@ -9,8 +9,11 @@
   }
 
   /* The look's canvas. Covers the viewport, sits above the 3D stage and below
-     everything that is read, and is empty until a theme fills it. */
-  .look {
+     everything that is read, and is empty until a theme fills it.
+
+     Named for its block. `.look` belongs to the portal's swatch, and sharing
+     that name let a theme's page furniture paint over the whole app. */
+  .board__look {
     position: fixed;
     inset: 0;
     z-index: 0;

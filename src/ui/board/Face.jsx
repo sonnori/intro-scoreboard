@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { photoSrc } from '../../core/stock.js';
 import './Face.css';
 
 /**
@@ -19,6 +20,10 @@ import './Face.css';
  *
  * Do not reintroduce an outward box-shadow here. That is the bug.
  *
+ * What `photo` holds is a STORED value, not a src: a base64 portrait, or a
+ * `stock:<name>` reference to a face in photos/. photoSrc turns it into the
+ * url this build serves — see core/stock.js for why the two differ.
+ *
  * A photo that fails to load falls back to the letter. Having a URL is not
  * the same as having a picture: a file renamed in photos/, a board carrying
  * a path from an older build, a slow phone that gives up — any of them left
@@ -29,12 +34,13 @@ import './Face.css';
 export function Face({ photo, name, color, size }) {
   const initial = (name || '?').trim().charAt(0) || '?';
   const [broken, setBroken] = useState(false);
+  const src = photoSrc(photo);
 
   // A different photo deserves its own chance; otherwise one failure would
   // stick to the seat and every later picture in it would show as a letter.
-  useEffect(() => setBroken(false), [photo]);
+  useEffect(() => setBroken(false), [src]);
 
-  const shot = photo && !broken;
+  const shot = src && !broken;
   return (
     <div
       class="face"
@@ -45,7 +51,7 @@ export function Face({ photo, name, color, size }) {
         {shot ? (
           <img
             class="face__shot"
-            src={photo}
+            src={src}
             alt=""
             loading="lazy"
             decoding="async"

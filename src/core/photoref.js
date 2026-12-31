@@ -12,30 +12,49 @@
  *   data:image/jpeg…   a portrait somebody uploaded and cropped
  *   stock:ก้อง         a face that ships in photos/, named not addressed
  *
- * and one more that only older boards hold:
+ * and two more that only older boards hold, both of them a url this build
+ * does not serve, written into Firestore back when the picker stored urls:
  *
- *   /photos/%E0%B8%81….jpg   the dev server's url, written into Firestore
- *                            back when the picker stored urls. See stock.js.
+ *   /photos/%E0%B8%81….jpg          what the DEV SERVER answers to
+ *   /assets/%E0%B8%81…-BPL6UcEZ.jpg what ONE BUILD answered to
+ *
+ * The second is the nastier of the two and it is why this function keeps
+ * growing: a board set up on a deployed site stored the hashed url of the
+ * build that happened to be live, and the next deploy renamed the file. The
+ * name is still in there, in front of the hash, so it is still recoverable —
+ * which is the whole reason faces are stored by NAME now.
  */
 export const REF = 'stock:';
 
 export const stockRef = (name) => REF + name;
 
+/** Vite's content hash: a dash, then 8 of its alphabet, at the end. */
+const HASH = /-[A-Za-z0-9_-]{8}$/;
+
 /** The folder name inside a stored value, or '' when it is not one of ours. */
 export function stockName(photo) {
   if (!photo) return '';
   if (photo.startsWith(REF)) return photo.slice(REF.length);
-  if (photo.startsWith('/photos/')) {
-    const file = photo.split('/').pop();
-    if (!file) return '';
-    try {
-      return decodeURIComponent(file).replace(/\.[^.]+$/, '');
-    } catch {
-      // A path that is not valid percent-encoding is not a name we wrote.
-      return '';
-    }
+
+  const dev = photo.startsWith('/photos/');
+  const built = photo.startsWith('/assets/');
+  if (!dev && !built) return '';
+
+  const file = photo.split('/').pop();
+  if (!file) return '';
+
+  let name;
+  try {
+    name = decodeURIComponent(file);
+  } catch {
+    // A path that is not valid percent-encoding is not a name we wrote.
+    return '';
   }
-  return '';
+
+  name = name.replace(/\.[^.]+$/, '');
+  // Only a built url carries a hash. Stripping one from /photos/ would eat
+  // the tail of any real name that happens to end in "-" plus eight letters.
+  return built ? name.replace(HASH, '') : name;
 }
 
 /**

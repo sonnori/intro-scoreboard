@@ -12,6 +12,7 @@ import { SoloTable } from './SoloTable.jsx';
 import { Roster } from './Roster.jsx';
 import { RulesPlate } from './RulesPlate.jsx';
 import { Winner } from './Winner.jsx';
+import { Celebrate } from './Celebrate.jsx';
 import { useHotkeys } from './useHotkeys.js';
 import { Drawer } from '../control/Drawer.jsx';
 import { LogSheet } from '../control/LogSheet.jsx';
@@ -164,7 +165,16 @@ export function BoardPage() {
               <Scoreline teams={state.teams} view={v} unit={unit} />
               <div class="board__sides">
                 {['a', 'b'].map((side) => (
-                  <section class="board__side" key={side}>
+                  // The side carries its team's colour so a look can dress the
+                  // wrapper itself — สกอร์แบทเทิล fuses it to the panel above
+                  // into one card and closes it with a bar in this colour.
+                  // Only the cards inside knew it before, and a wrapper cannot
+                  // read a child's inline style.
+                  <section
+                    class="board__side"
+                    key={side}
+                    style={{ '--team': state.teams[side].color }}
+                  >
                     <Roster
                       rosterKey={side}
                       players={state.teams[side].players}
@@ -187,6 +197,17 @@ export function BoardPage() {
         </main>
 
         <Winner view={v} teams={state.teams} onNext={newMatch} />
+
+        {/* Inside the board, because a win belongs to the board — but above
+            everything in it, and deaf to the pointer. See Celebrate.css. */}
+        <Celebrate
+          burst={burst.value}
+          colors={
+            solo
+              ? state.solo.players.map((p) => p.color)
+              : [state.teams.a.color, state.teams.b.color]
+          }
+        />
       </div>
 
       {/*

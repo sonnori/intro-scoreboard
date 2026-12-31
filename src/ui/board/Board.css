@@ -52,6 +52,21 @@
     width: 100%;
   }
 
+  /*
+   * The winner's banner is `position: fixed` so it lands in the same place on
+   * every look, which also means layout cannot see it and the rules plate ends
+   * up underneath it the moment a match is won. Reserving the room here, on
+   * the board rather than in a look, because the banner is the app's and its
+   * height is the app's too — a look that moved the plate elsewhere would
+   * still want the banner clear of whatever it put at the bottom.
+   *
+   * The number is the banner's own height plus its gap from the floor, with a
+   * little air. Nothing measures it, so if Winner.css grows, this grows.
+   */
+  .board:has(.winner) .board__foot {
+    padding-bottom: 112px;
+  }
+
   @media (max-width: 760px) {
     .board__sides {
       grid-template-columns: 1fr;

@@ -26,9 +26,35 @@ const dir = new URL('../src/styles/looks/', import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith('.css'));
 const read = (f) => readFileSync(new URL(f, dir), 'utf8');
 
+/**
+ * ตัด @keyframes ทั้งบล็อกออก รวมปีกกาซ้อนด้วย
+ *
+ * ขั้นของ keyframes เขียนว่า `0%` `47%` ซึ่งหน้าตาเหมือน selector ทุกอย่าง
+ * ถ้าปล่อยไว้ ตัวตรวจข้างล่างจะหาว่าธีมเขียนกฎหลุดออกนอกกระดาน ทั้งที่
+ * `0%` ไม่ได้จับอะไรเลยนอกบล็อกของมัน — @media ไม่ตัด เพราะกฎข้างในนั้น
+ * จับของจริงและต้องหยั่งรากที่ .board เหมือนกฎอื่น
+ */
+function withoutKeyframes(css) {
+  let out = '';
+  let at = 0;
+  for (;;) {
+    const hit = css.indexOf('@keyframes', at);
+    if (hit === -1) return out + css.slice(at);
+    out += css.slice(at, hit);
+    let i = css.indexOf('{', hit);
+    if (i === -1) return out;
+    let depth = 0;
+    for (; i < css.length; i += 1) {
+      if (css[i] === '{') depth += 1;
+      else if (css[i] === '}' && (depth -= 1) === 0) break;
+    }
+    at = i + 1;
+  }
+}
+
 /** ทุก selector ในไฟล์ โดยตัดคอมเมนต์และ at-rule ออกก่อน */
 function selectorsOf(css) {
-  const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const bare = withoutKeyframes(css.replace(/\/\*[\s\S]*?\*\//g, ''));
   const out = [];
   for (const block of bare.split('{')) {
     const head = block.split('}').pop().trim();

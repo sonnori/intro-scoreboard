@@ -15,6 +15,12 @@
  * ยิง error แล้วตกไปเป็นตัวอักษร ถ้า hosting ตอบ 404 ตรง ๆ คงเห็นกันตั้งนานแล้ว
  *
  * ที่เก็บตอนนี้คือ `stock:<ชื่อ>` ซึ่งไม่ขยับตามบิลด์ แล้วแปลงเป็น url ตอนวาด
+ *
+ * และมีอีกแบบที่เจอทีหลังบนกระดานจริง — คนตั้งกระดานจากเว็บที่ deploy แล้ว
+ * สิ่งที่ถูกเก็บจึงเป็น `/assets/ไนซ์-BPL6UcEZ.jpg` คือ url ของ **บิลด์นั้น**
+ * พอ deploy รอบใหม่แฮชเปลี่ยน ไฟล์เดิมก็หายไปทั้งที่รูปยังอยู่ แบบนี้ร้ายกว่า
+ * `/photos/` เพราะมันดูเหมือน url ที่ถูกต้องและเคยใช้ได้จริงด้วย ชื่อยังอยู่
+ * หน้าแฮช จึงกู้กลับมาได้ — ซึ่งเป็นเหตุผลทั้งหมดที่ตอนนี้เก็บเป็นชื่อ
  */
 import { readFileSync } from 'node:fs';
 import { REF, resolvePhoto, stockName, stockRef } from '../src/core/photoref.js';
@@ -28,9 +34,12 @@ const is = (got, want, m) => ok(Object.is(got, want), `${m} — ได้ ${JSON
 // ชื่อไทยที่มีวรรณยุกต์กับช่องว่าง คือเคสจริงของกระดานนี้
 const DEV = '/photos/%E0%B8%AD%E0%B8%94%E0%B8%B4%E0%B9%8A%E0%B8%9A%20UNCLE%20BEN.jpg';
 const BUILT = '/assets/adib-BXLDhGm.jpg';
+// url ที่กระดานจริงถืออยู่ตอนนี้ แฮชของบิลด์เก่าที่ไม่มีแล้ว
+const STALE = '/assets/%E0%B8%AD%E0%B8%94%E0%B8%B4%E0%B9%8A%E0%B8%9A%20UNCLE%20BEN-qKlZXFPO.jpg';
 const lookup = new Map([
   ['อดิ๊บ UNCLE BEN', BUILT],
   ['ก้อง', '/assets/kong-9xj2.jpg'],
+  ['ชื่อ-ABCDEFGH', '/assets/odd-ZZZZZZZZ.jpg'],
 ]);
 
 console.log('\nอ่านค่าที่เก็บไว้');
@@ -40,11 +49,23 @@ is(stockName(DEV), 'อดิ๊บ UNCLE BEN', 'url แบบเก่าขอ
 is(stockName(''), '', 'ไม่มีรูปก็ไม่มีชื่อ');
 is(stockName('data:image/jpeg;base64,AAAA'), '', 'รูปที่อัปโหลดเองไม่ใช่ของในโฟลเดอร์');
 is(stockName('/photos/%E0%zz.jpg'), '', 'path ที่ encode เสียไม่พัง แค่ไม่ใช่ของเรา');
+is(stockName(STALE), 'อดิ๊บ UNCLE BEN', 'url ของบิลด์เก่า ตัดแฮชแล้วเหลือชื่อ');
+is(
+  stockName('/photos/%E0%B8%8A%E0%B8%B7%E0%B9%88%E0%B8%AD-ABCDEFGH.jpg'),
+  'ชื่อ-ABCDEFGH',
+  'ชื่อที่ลงท้ายเหมือนแฮช แต่มาจาก /photos/ ห้ามตัดทิ้ง',
+);
 
 console.log('\nแปลงเป็น src ที่บิลด์นี้เสิร์ฟจริง');
 
 is(resolvePhoto(stockRef('อดิ๊บ UNCLE BEN'), lookup), BUILT, 'ชื่อ → url ของบิลด์นี้');
 is(resolvePhoto(DEV, lookup), BUILT, 'กระดานเก่าที่เก็บ url ของ dev ไว้ ก็ยังเห็นรูป');
+is(resolvePhoto(STALE, lookup), BUILT, 'กระดานที่เก็บ url ของบิลด์เก่า ก็ยังเห็นรูป');
+is(
+  resolvePhoto('/photos/%E0%B8%8A%E0%B8%B7%E0%B9%88%E0%B8%AD-ABCDEFGH.jpg', lookup),
+  '/assets/odd-ZZZZZZZZ.jpg',
+  'ชื่อที่ลงท้ายเหมือนแฮชก็ยังหาเจอ',
+);
 is(resolvePhoto('', lookup), '', 'ไม่มีรูปก็คืนค่าว่าง');
 {
   const data = 'data:image/jpeg;base64,AAAA';

@@ -1,0 +1,19 @@
+@layer components {
+  /*
+   * Over the board and under nothing it has to beat: the rail and the winner
+   * banner both sit at --z-rail, and paper falling in front of the words
+   * "ผู้ชนะ" would be a celebration you cannot read the result of.
+   *
+   * pointer-events: none is load-bearing, not hygiene — a full-screen canvas
+   * over a board whose faces are the +1 buttons would eat every tap for the
+   * five seconds after a win, which is exactly when somebody presses undo.
+   */
+  .celebrate {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+    width: 100%;
+    height: 100%;
+  }
+}

@@ -53,6 +53,13 @@
     min-height: 1.2em;
   }
 
+  /* Slots a look may furnish. Off here, so the component's own picture is
+     three things: a name, a number, a flag. See Scoreline.jsx. */
+  .scoreline__kick,
+  .scoreline__crest {
+    display: none;
+  }
+
   .scoreline__mid {
     display: flex;
     flex-direction: column;

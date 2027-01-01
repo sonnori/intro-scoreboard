@@ -6,6 +6,7 @@
  * a test, which is why they are all in one file with nothing else in it.
  */
 import { DEFAULT_THEME, themeById } from './themes.js';
+import { DEFAULT_HOLD, holdMs } from './hold.js';
 import { soloColor } from './palette.js';
 
 /**
@@ -32,6 +33,9 @@ export function defaults() {
   return {
     matchNo: 1,
     sound: true,
+    // Milliseconds a face must be held before it scores; 0 is a plain tap.
+    // Belongs to this machine, like sound and the scores — see core/hold.js.
+    hold: DEFAULT_HOLD,
     mode: 'team', // 'team' | 'solo'
     // The look belongs to the show, not to the laptop: it travels with the board.
     theme: DEFAULT_THEME,
@@ -55,6 +59,7 @@ export function hydrate(saved) {
     ...saved,
     mode: saved.mode === 'solo' ? 'solo' : 'team',
     theme: themeById(saved.theme).id,
+    hold: holdMs(saved.hold),
     game: saved.game ? { ...base.game, ...saved.game } : { ...FIRST_GAME },
     rules: { ...base.rules, ...saved.rules },
     teams: {

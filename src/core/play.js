@@ -15,6 +15,8 @@
  * machine it was played on. That matches how the shoot actually runs.
  */
 
+import { DEFAULT_HOLD, holdMs } from './hold.js';
+
 const KEY = (boardId) => `scoreboard/play/${boardId}`;
 const PREFIX = 'scoreboard/play/';
 
@@ -32,7 +34,7 @@ const read = (key, fallback) => {
 };
 
 export function blankPlay() {
-  return { points: {}, matchNo: 1, sound: true, updatedAt: 0 };
+  return { points: {}, matchNo: 1, sound: true, hold: DEFAULT_HOLD, updatedAt: 0 };
 }
 
 /**
@@ -104,6 +106,9 @@ export function applyPlay(board, play) {
     ...board,
     matchNo: play.matchNo || 1,
     sound: play.sound !== false,
+    // Not from the server, and it never will be: how long a press must last
+    // describes this machine's operator, not the board. See core/hold.js.
+    hold: holdMs(play.hold),
     teams: {
       ...board.teams,
       a: { ...board.teams.a, players: withPoints(board.teams?.a?.players) },
@@ -125,5 +130,11 @@ export function extractPlay(state, previous = blankPlay()) {
   for (const list of [state.teams?.a?.players, state.teams?.b?.players, state.solo?.players]) {
     for (const player of list || []) points[player.id] = player.points || 0;
   }
-  return { ...previous, points, matchNo: state.matchNo || 1, sound: state.sound !== false };
+  return {
+    ...previous,
+    points,
+    matchNo: state.matchNo || 1,
+    sound: state.sound !== false,
+    hold: holdMs(state.hold),
+  };
 }

@@ -65,7 +65,30 @@ const syncAccess = () => {
 };
 
 export async function openBoard() {
-  const data = await session.bootstrap(() => hydrate(null));
+  /*
+   * First, the board this machine already has — no network, no await.
+   *
+   * index.html dressed the page from the cached mirror before the first
+   * pixel; this fills it from the same mirror before the first request. The
+   * point of doing it here rather than after the bootstrap below is the
+   * <img>: a face cannot start downloading until something has decided whose
+   * face it is, and on the deployed site that decision used to wait 5.3
+   * seconds for Firestore. Now it is made on the first frame and corrected
+   * when the server answers. See session.resume() for the measurement.
+   */
+  const early = session.resume(hydrate);
+  if (early) {
+    batch(() => {
+      match.value = early;
+      logRows.value = session.logEntries();
+      phase.value = 'ready';
+    });
+    // The one thing index.html could not decide: it has no stylesheet yet to
+    // read --stage-void out of, so the browser's own chrome is still untinted.
+    applyTheme(early.theme);
+  }
+
+  const data = await session.bootstrap(hydrate);
   syncAccess();
 
   if (session.api.missing) {

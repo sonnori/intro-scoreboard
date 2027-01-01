@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { access, match, phase, theme, view, commit, say } from '../../state/board.js';
 import { award, awardSlot, burst, newMatch, pulse, undo } from '../../state/scoring.js';
+import { cancelHold, holdSlot } from '../../state/holding.js';
+import { nextHold } from '../../core/hold.js';
 import { openBoard } from '../../state/board.js';
 import { unlock } from '../../state/gate.js';
 import * as session from '../../data/session.js';
@@ -45,9 +47,20 @@ export function BoardPage() {
   const v = view.value;
   const rosters = state ? rosterKeys(state) : [];
 
+  // A sheet opening over the board takes the press with it: the ring would
+  // keep filling behind a dialog and land a point on a face nobody can see.
+  useEffect(() => {
+    if (sheet || editing) cancelHold();
+  }, [sheet, editing]);
+
   useHotkeys(Boolean(state) && !sheet && !editing, {
     rosters,
     award: awardSlot,
+    // Passed as it is, never wrapped in an arrow that reads `state`: the
+    // listener below is bound once, so a closure written here would keep
+    // reporting the setting this board opened with.
+    holdSlot,
+    release: cancelHold,
     undo,
     newMatch,
     log: () => setSheet('log'),
@@ -142,6 +155,10 @@ export function BoardPage() {
           onSettings={() => guard(() => setSheet('settings'))}
           onNewMatch={newMatch}
           onSound={() => commit({ ...state, sound: !state.sound }, { scores: true })}
+          onHold={() => {
+            cancelHold();
+            commit({ ...state, hold: nextHold(state.hold) }, { scores: true });
+          }}
           onUnlock={() => unlock()}
         />
 
@@ -154,6 +171,7 @@ export function BoardPage() {
                 colorOf={(p) => p.color}
                 unit={unit}
                 view={v}
+                hold={state.hold}
                 onAward={award}
                 onOpen={(key, id) => guard(() => setEditing({ rosterKey: key, id }))}
                 onOrder={(players) => setOrder('solo', players)}
@@ -181,6 +199,7 @@ export function BoardPage() {
                       color={state.teams[side].color}
                       unit={unit}
                       view={v}
+                      hold={state.hold}
                       onAward={award}
                       onOpen={(key, id) => guard(() => setEditing({ rosterKey: key, id }))}
                       onOrder={(players) => setOrder(side, players)}

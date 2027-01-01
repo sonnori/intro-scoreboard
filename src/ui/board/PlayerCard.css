@@ -1,3 +1,22 @@
+/*
+ * The sweep needs --p to be a NUMBER, not a string.
+ *
+ * A plain custom property is an unparsed token as far as the engine is
+ * concerned, so it jumps from 0 to 1 and the ring appears full with no sweep
+ * at all. Registering it is what makes it animatable. Declared outside the
+ * layer because @property is not a style rule and has nothing to cascade
+ * against.
+ *
+ * Where @property is unsupported the ring still works: it snaps to full
+ * instead of sweeping, which loses the countdown but not the meaning — the
+ * point still lands on the timer, not on the paint.
+ */
+@property --p {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 @layer components {
   .pcard {
     position: relative;
@@ -125,6 +144,114 @@
     padding: 3px 7px;
     min-width: 24px;
     text-align: center;
+  }
+
+  /*
+   * กดค้างให้แต้ม — the ring that closes before a point lands.
+   *
+   * It is drawn ON the face's own ring rather than outside it, and the
+   * geometry is taken from the same token the border uses, so it lands
+   * exactly on top whatever --stage-ring a theme asks for. Drawing it outside
+   * would put it past the face's box, which is the clipping bug Face.jsx
+   * spends a paragraph on.
+   *
+   * conic-gradient for the sweep, a radial mask to punch out the middle. No
+   * SVG, so there is no viewBox to keep in step with a size that two themes
+   * set differently.
+   */
+  .pcard__ringwrap {
+    position: relative;
+    display: inline-flex;
+  }
+
+  /* The ring sits OUTSIDE the face, with a gap, and is thicker than the
+     hairline around the photo. The first version drew it straight on top of
+     that hairline, which on both themes made the whole signal "a 3px ring
+     changes colour" — true, measurable, and nearly invisible from across a
+     studio. Its own band, on its own radius, reads as something arriving. */
+  .pcard__arc {
+    --arc-gap: 3px;
+    --arc-w: 4px;
+    position: absolute;
+    inset: calc(-1 * (var(--arc-gap) + var(--arc-w)));
+    border-radius: 50%;
+    pointer-events: none;
+    --p: 0;
+    background: conic-gradient(
+      from -90deg,
+      var(--stage-ink) calc(var(--p) * 360deg),
+      transparent 0
+    );
+    -webkit-mask: radial-gradient(
+      farthest-side,
+      #0000 calc(100% - var(--arc-w)),
+      #000 calc(100% - var(--arc-w))
+    );
+    mask: radial-gradient(
+      farthest-side,
+      #0000 calc(100% - var(--arc-w)),
+      #000 calc(100% - var(--arc-w))
+    );
+    /* The retract. Let go early and the ring runs back to nothing in a sixth
+       of a second — fast enough to read as "that did not count" rather than
+       as the board thinking about it. */
+    transition: --p 160ms linear;
+  }
+
+  .pcard__arc.is-filling {
+    --p: 1;
+    /* The unfilled part of the circle, faint. Without it the sweep is an arc
+       growing out of nowhere; with it you can see how much is left, which is
+       the one question somebody holding a finger down is asking. */
+    background-color: color-mix(in srgb, var(--stage-ink) 20%, transparent);
+    /* The ring and the timer are handed the same number by holding.js, so
+       the sweep closes on the frame the point is given. */
+    transition-duration: var(--hold, 600ms);
+  }
+
+  /* Landed. The ring has said what it was for, so it goes at once rather
+     than retracting — a ring running backwards after a point reads as the
+     point being taken away. */
+  .pcard__arc.is-done {
+    --p: 0;
+    transition: none;
+  }
+
+  /* Being pressed. Just enough to feel like a button going down. */
+  .pcard.is-holding .pcard__ringwrap {
+    transform: scale(0.97);
+    transition: transform var(--t-fast) var(--ease);
+  }
+
+  .pcard.is-scored .pcard__ringwrap {
+    animation: pcard-pop 260ms var(--ease);
+  }
+
+  @keyframes pcard-pop {
+    0% {
+      transform: scale(1);
+    }
+    38% {
+      transform: scale(1.09);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  /*
+   * The sweep stays. It is not decoration — it is the only thing saying how
+   * much longer to hold, and taking it away would leave a board that ignores
+   * a press for two seconds for no visible reason. The bounce goes.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .pcard.is-scored .pcard__ringwrap {
+      animation: none;
+    }
+
+    .pcard.is-holding .pcard__ringwrap {
+      transform: none;
+    }
   }
 
   @media (hover: none) {

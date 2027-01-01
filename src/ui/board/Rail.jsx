@@ -1,3 +1,4 @@
+import { holdLabel } from '../../core/hold.js';
 import { Button } from '../bits/Button.jsx';
 import './Rail.css';
 
@@ -20,6 +21,7 @@ export function Rail({
   onSettings,
   onNewMatch,
   onSound,
+  onHold,
   onUnlock,
 }) {
   return (
@@ -41,6 +43,17 @@ export function Rail({
 
         <Button surface="stage" size="sm" tone="ghost" onClick={onSound}>
           {state.sound ? 'เสียง: เปิด' : 'เสียง: ปิด'}
+        </Button>
+        {/*
+          Next to the sound, not behind the crew code, and that placement is
+          the argument. Both are settings of the MACHINE — they stay in this
+          browser, they change nothing for anybody else, and an operator has
+          to be able to reach them with the camera running. Everything behind
+          ตั้งค่า goes to the server and needs the password; this would be the
+          one thing in there that did not. See core/hold.js.
+        */}
+        <Button surface="stage" size="sm" tone="ghost" onClick={onHold}>
+          กดค้าง: {holdLabel(state.hold)}
         </Button>
         <Button surface="stage" size="sm" tone="quiet" onClick={onUndo} disabled={!canUndo}>
           ย้อน

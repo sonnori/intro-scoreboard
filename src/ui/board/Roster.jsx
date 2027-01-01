@@ -1,4 +1,5 @@
 import { KEYS } from '../../core/keys.js';
+import { beginHold } from '../../state/holding.js';
 import { PlayerCard } from './PlayerCard.jsx';
 import { useReorder } from './useReorder.js';
 import './Roster.css';
@@ -21,6 +22,7 @@ export function Roster({
   onOpen,
   onOrder,
   size,
+  hold,
 }) {
   const drag = useReorder(players, onOrder);
   const hotkeys = KEYS[rosterKey] || [];
@@ -51,7 +53,9 @@ export function Roster({
           leading={view?.mode === 'solo' && view.leaderId === player.id}
           dragging={drag.dragging(player.id)}
           shifted={drag.shift(i)}
+          hold={hold}
           onAward={(delta) => onAward(rosterKey, player.id, delta)}
+          onHoldStart={() => beginHold(rosterKey, player.id, hold)}
           onOpen={() => onOpen(rosterKey, player.id)}
           onDragStart={(e) => drag.start(e, player.id)}
         />

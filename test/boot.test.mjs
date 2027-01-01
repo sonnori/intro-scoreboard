@@ -35,7 +35,33 @@ const is = (got, want, m) => ok(Object.is(got, want), `${m} — ได้ ${JSON
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sessionSrc = readFileSync(new URL('../src/data/session.js', import.meta.url), 'utf8');
-const { DEFAULT_THEME, themeById } = await import('../src/core/themes.js');
+const { DEFAULT_THEME, themes, themeById } = await import('../src/core/themes.js');
+
+/**
+ * The boot script itself, lifted out of the page and run against a fake one.
+ *
+ * Every other guard in this file reads the script as text, which catches a
+ * copy that drifted but not a copy that is wrong. This runs it. The script
+ * touches exactly three globals and nothing else — that is the point of it —
+ * so three stubs are a complete page as far as it is concerned.
+ */
+const bootSrc = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? '';
+
+const runBoot = (pathname, mirror) => {
+  const root = { dataset: {} };
+  const store = mirror === undefined ? {} : { 'scoreboard/board/b1': mirror };
+  new Function(
+    'document',
+    'location',
+    'localStorage',
+    bootSrc,
+  )(
+    { documentElement: root },
+    { pathname },
+    { getItem: (k) => (k in store ? store[k] : null) },
+  );
+  return root.dataset;
+};
 
 console.log('\nสคริปต์ที่รันก่อนวาดครั้งแรก');
 
@@ -61,6 +87,70 @@ console.log('\nธีมตั้งต้นที่เขียนไว้�
   const markup = html.match(/<html[^>]*data-theme="([a-z0-9-]+)"/)?.[1];
   is(markup, DEFAULT_THEME, 'data-theme ที่เขียนติดมากับ <html> ก็เป็นธีมเดียวกัน');
   ok(/<html[^>]*data-route="app"/.test(html), '<html> เริ่มที่ route app ไว้ก่อน');
+}
+
+console.log('\nรายชื่อธีมที่เขียนไว้สองที่ ต้องตรงกัน');
+
+{
+  const literal = html.match(/var BOOT_THEMES = (\[[^\]]*\])/)?.[1];
+  ok(Boolean(literal), 'หา BOOT_THEMES ใน index.html เจอ');
+
+  const inBoot = JSON.parse((literal ?? '[]').replace(/'/g, '"'));
+  const inModule = themes.map((t) => t.id);
+  is(inBoot.join(','), inModule.join(','), 'รายชื่อตรงกับ core/themes.js ทุกตัว ไม่ขาดไม่เกิน');
+  ok(inBoot.includes(DEFAULT_THEME), 'ธีมตั้งต้นอยู่ในรายชื่อด้วย');
+}
+
+/**
+ * THE THIRD BUG THIS GUARDS, and the one that proves reading the script is
+ * not enough.
+ *
+ * Six colour-only themes were deleted from this app. Months later two boards
+ * in production still had `prime` written in their copy in localStorage,
+ * because a mirror is only rewritten when somebody opens that board again.
+ * The boot script trusted whatever it found there, so those boards got
+ * data-theme="prime", no block in the stylesheet answered to it, and they
+ * painted the dark :root floor — the exact flash the script exists to
+ * prevent, on the exact boards nobody thought to re-check.
+ *
+ * Measured on the deployed site before the fix: data-theme="battle" computes
+ * --stage-void #fffbef, data-theme="prime" computes #05060d, the same as a
+ * nonsense id.
+ */
+console.log('\nธีมที่ถูกลบไปแล้ว ต้องไม่ทำให้วาบดำ');
+
+{
+  ok(bootSrc.includes('BOOT_THEME'), 'ยกสคริปต์ออกมารันได้');
+
+  is(runBoot('/b/b1').route, 'board', 'รู้ว่า /b/<id> คือกระดาน');
+  is(runBoot('/b/b1').theme, DEFAULT_THEME, 'เครื่องที่ไม่เคยเปิดกระดานนี้ ได้ธีมตั้งต้น');
+
+  const known = themes.find((t) => t.id !== DEFAULT_THEME)?.id ?? DEFAULT_THEME;
+  is(
+    runBoot('/b/b1', JSON.stringify({ theme: known })).theme,
+    known,
+    `สำเนาที่บอกว่าเป็น ${known} ก็ยังได้ ${known} — ของที่ใช้ได้ต้องไม่พัง`,
+  );
+
+  // The fix. Without the membership check this returns 'prime', which selects
+  // nothing in the stylesheet and lands on the dark floor in tokens.stage.css.
+  is(
+    runBoot('/b/b1', JSON.stringify({ theme: 'prime' })).theme,
+    DEFAULT_THEME,
+    'สำเนาที่บอกชื่อธีมที่ถูกลบไปแล้ว ตกกลับมาที่ธีมตั้งต้น ไม่ใช่ไม่มีธีม',
+  );
+  is(
+    runBoot('/b/b1', JSON.stringify({ theme: 'ยังไม่มีธีมนี้' })).theme,
+    DEFAULT_THEME,
+    'ชื่อมั่ว ๆ ก็เหมือนกัน',
+  );
+
+  is(runBoot('/b/b1', '{ครึ่ง ๆ กลาง ๆ').theme, DEFAULT_THEME, 'สำเนาที่เขียนไม่จบ ไม่ทำให้สคริปต์ตาย');
+  is(runBoot('/b/b1', JSON.stringify({})).theme, DEFAULT_THEME, 'สำเนาที่ไม่มีฟิลด์ธีมเลยก็ได้ตั้งต้น');
+
+  const home = runBoot('/');
+  is(home.route, 'app', 'หน้าแรกเป็น app');
+  is(home.theme, undefined, 'หน้าแรกไม่ยุ่งกับธีมของกระดาน ปล่อยค่าที่ติดมากับ <html>');
 }
 
 console.log('\nคีย์สำเนากระดานที่เขียนไว้สองที่ ต้องตรงกัน');

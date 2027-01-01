@@ -36,14 +36,27 @@
            beats undressed-and-certainly-black: the wrong case is one theme
            swap a frame later, the undressed case was the bug.
 
-      BOOT_THEME below is the only place DEFAULT_THEME is written twice. It
-      has to be: an inline script cannot import, and importing is what we are
-      racing. test/boot.test.mjs fails if the two ever drift apart, so the
-      duplication is held by a test rather than by anybody's memory.
+        4. The ghost. A mirror can name a theme that no longer exists. Six
+           colour-only themes were deleted from this app, and two boards in
+           production were still asking for `prime` months later — a copy in
+           localStorage is not rewritten until somebody opens that board
+           again. An id no theme answers to selects no block in the
+           stylesheet, so the board got the dark :root floor and the flash
+           came back on exactly the boards nobody thought to check. So the
+           saved value is not trusted, only recognised: unknown means
+           default, which is case 3 again.
+
+      BOOT_THEME and BOOT_THEMES below are the only places the theme list is
+      written twice. They have to be: an inline script cannot import, and
+      importing is what we are racing. test/boot.test.mjs runs this very
+      script against a fake page and fails if either copy drifts from
+      core/themes.js, so the duplication is held by a test rather than by
+      anybody's memory.
     -->
     <script>
       (function () {
         var BOOT_THEME = 'battle';
+        var BOOT_THEMES = ['battle', 'arena'];
         var html = document.documentElement;
         var board = location.pathname.match(/^\/b\/([A-Za-z0-9_-]+)\/?$/);
 
@@ -54,7 +67,9 @@
         try {
           var raw = localStorage.getItem('scoreboard/board/' + board[1]);
           var saved = raw && JSON.parse(raw).theme;
-          if (saved) theme = saved;
+          // Recognised, not merely present. A theme this build no longer has
+          // dresses the board in nothing at all, which is the black flash.
+          if (saved && BOOT_THEMES.indexOf(saved) !== -1) theme = saved;
         } catch (e) {
           /* private mode, or a half-written mirror. The default still dresses it. */
         }

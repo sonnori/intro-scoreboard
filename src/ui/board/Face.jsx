@@ -30,8 +30,20 @@ import './Face.css';
  * a broken <img> in the ring and an empty circle on the screen, because the
  * choice between photo and letter was made once, from whether a URL existed
  * at all. On a stage that is somebody with no face at the moment they score.
+ *
+ * `lazy` is OFF by default, and that default is itself a fix. Every face in
+ * this app carried loading="lazy" until now. On a board that buys nothing —
+ * the faces ARE the board, there is nothing below the fold to save — and it
+ * costs two things. It will not ask for the file until layout has run, and,
+ * far worse, a page nobody is looking at never asks at all: measured on a
+ * hidden tab, nine seconds after load, naturalWidth was still 0. Open a board
+ * in a background tab to have it ready for a take, switch to it when the
+ * camera rolls, and that is the moment the portraits start downloading.
+ *
+ * The picker's gallery passes `lazy`, because that one is a real list — the
+ * whole player library plus every face in photos/, in a sheet that scrolls.
  */
-export function Face({ photo, name, color, size }) {
+export function Face({ photo, name, color, size, lazy = false }) {
   const initial = (name || '?').trim().charAt(0) || '?';
   const [broken, setBroken] = useState(false);
   const src = photoSrc(photo);
@@ -53,7 +65,7 @@ export function Face({ photo, name, color, size }) {
             class="face__shot"
             src={src}
             alt=""
-            loading="lazy"
+            loading={lazy ? 'lazy' : 'eager'}
             decoding="async"
             onError={() => setBroken(true)}
           />

@@ -123,7 +123,57 @@ export function onAccessChange(fn) {
 
 /* ── boot ──────────────────────────────────────────────── */
 
-export async function bootstrap(makeDefaults) {
+/**
+ * The board as this machine last saw it, with this machine's score back on
+ * it — read from localStorage, with nothing at all asked of the network.
+ *
+ * WHY THIS EXISTS, and why the mirror now has two readers.
+ *
+ * index.html already reads this same key before the first frame, to know
+ * which theme to paint, because a board's LOOK lives on the network and
+ * waiting for it meant opening every สกอร์แบทเทิล board with a flash of
+ * black. The board's FACES had exactly the same problem and nobody had
+ * looked: measured on the deployed site, the first portrait did not START
+ * downloading until 5.3 seconds in. Not because the file is slow — it is
+ * 55 KB behind a year-long cache header — but because the app cannot know
+ * whose face to draw until Firestore answers, and Firestore answers from
+ * behind 671 KB of its own SDK plus an auth round trip. Five seconds of empty
+ * rings, on the one screen in the building with a camera pointed at it.
+ *
+ * So the mirror is read twice now, for one reason: the theme at parse time,
+ * the line-up at mount. Both are corrected a moment later by whatever the
+ * server actually says. Dressed-and-possibly-stale beats blank, and for a
+ * harder reason here than for the theme — a line-up one taping out of date
+ * is wrong for the half second before the correction lands, while an empty
+ * ring is wrong for five seconds and looks like the app is broken.
+ *
+ * Returns null when this machine has never opened this board. Then there is
+ * nothing to show but the spinner, and showing it is the honest answer.
+ *
+ * `shape` is core/match.js's hydrate, passed in rather than imported because
+ * this file knows where a board is KEPT, not what a board IS — bootstrap
+ * below takes the same function for the same reason. Every read of the mirror
+ * goes through it, because a copy can have been written by a version of this
+ * app that kept a different shape, and hydrate is what makes reading one safe.
+ */
+export function resume(shape, id = boardIdFromUrl()) {
+  if (!id) return null;
+  const board = localGet(MIRROR(id), null);
+  if (!board) return null;
+
+  // Both of these would otherwise be set by bootstrap(), and both have to be
+  // set here too, because from this line on the board is live and scoreable
+  // — seconds before bootstrap returns. Without the id, saveMatch has nowhere
+  // to put a point and the first tap of the night is lost the moment the
+  // server answers. Without the logbook, that tap lands in a blank log and
+  // the next write flattens the real one.
+  api.boardId = id;
+  logbook = loadLog(id);
+
+  return applyPlay(shape(board), loadPlay(id));
+}
+
+export async function bootstrap(shape) {
   await ready;
   const id = boardIdFromUrl();
   api.boardId = id;
@@ -137,7 +187,13 @@ export async function bootstrap(makeDefaults) {
     // worse than a flaky connection. Fall back to the last board this machine
     // saw rather than opening a blank one in front of a camera.
     api.degraded = true;
+    // The same mirror resume() reads, and it goes through `shape` for the
+    // same reason: a copy written by an older version of this app can be a
+    // shape this one no longer expects. It used to be handed over raw, which
+    // was survivable while this was the rare path and nothing else read the
+    // mirror. It is not the rare path any more.
     board = localGet(MIRROR(id), null);
+    if (board) board = shape(board);
     console.warn('อ่านกระดานจาก Firestore ไม่ได้ ใช้สำเนาในเครื่องแทน', err);
   }
 
@@ -147,7 +203,7 @@ export async function bootstrap(makeDefaults) {
   api.missing = Boolean(id) && !board && !api.degraded;
   if (board) localSet(MIRROR(id), board);
 
-  const match = applyPlay(board || makeDefaults(), loadPlay(id));
+  const match = applyPlay(board || shape(null), loadPlay(id));
   logbook = id ? loadLog(id) : blankLog();
 
   let presets = [];

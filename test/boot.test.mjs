@@ -16,6 +16,14 @@
  * Those copies cannot be removed. They CAN be held to the originals, and that
  * is what this file does. If any assertion here fails, the page will paint the
  * wrong colour on first load and nobody will notice until a taping.
+ *
+ * THE SECOND BUG THIS GUARDS, found a month later and the same shape. The
+ * theme was painted from the cached mirror before the first frame, but the
+ * LINE-UP still waited for Firestore — so the faces did, and on the deployed
+ * site the first portrait did not start downloading until 5.3 seconds in.
+ * openBoard() now reads the same mirror before it awaits anything, and the
+ * last section here holds that ordering: `resume` before `bootstrap`, with
+ * nothing in between that can wait on a network.
  */
 import { readFileSync } from 'node:fs';
 
@@ -82,6 +90,77 @@ console.log('\nรูปแบบ URL ของกระดานที่เข
   ok(!re.test('/'), 'หน้าแรกไม่ใช่กระดาน');
   ok(!re.test('/b/'), 'ไม่มี id ไม่ใช่กระดาน');
   ok(!re.test('/b/a/b'), 'ซ้อนลึกกว่านั้นไม่ใช่กระดาน');
+}
+
+/**
+ * The source with its comments taken out.
+ *
+ * Needed because this codebase explains itself at length and the explanations
+ * quote the exact strings being guarded here — Face.jsx's header says the
+ * words loading="lazy" while arguing against them. Without this, the guards
+ * below would read a paragraph and call it code.
+ */
+const code = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+
+const boardSrc = code(readFileSync(new URL('../src/state/board.js', import.meta.url), 'utf8'));
+const faceSrc = code(readFileSync(new URL('../src/ui/board/Face.jsx', import.meta.url), 'utf8'));
+const sessionCode = code(sessionSrc);
+
+console.log('\nกระดานขึ้นจากสำเนา ก่อนถาม Firestore');
+
+{
+  const resumeAt = boardSrc.indexOf('session.resume(');
+  const bootstrapAt = boardSrc.indexOf('await session.bootstrap(');
+  ok(resumeAt !== -1, 'openBoard อ่านสำเนาในเครื่องด้วย session.resume()');
+  ok(bootstrapAt !== -1, 'openBoard ยังถามเซิร์ฟเวอร์ด้วย bootstrap()');
+
+  // The whole fix is this one inequality. Swap the two lines and every test in
+  // this repo still passes while the board goes back to waiting five seconds
+  // for a face.
+  ok(
+    resumeAt !== -1 && bootstrapAt !== -1 && resumeAt < bootstrapAt,
+    'อ่านสำเนาก่อน await ตัวแรก — สลับกันเมื่อไร รูปก็กลับไปรอ 5 วินาทีเหมือนเดิม',
+  );
+
+  // And that nothing else in openBoard awaits before it.
+  const before = boardSrc.slice(boardSrc.indexOf('export async function openBoard'), resumeAt);
+  ok(!/\bawait\b/.test(before), 'ก่อนถึง resume() ไม่มี await มาคั่น');
+}
+
+{
+  const body = sessionCode.slice(
+    sessionCode.indexOf('export function resume('),
+    sessionCode.indexOf('export async function bootstrap('),
+  );
+  ok(body.length > 0, 'session.js มี resume() ให้เรียก');
+  ok(!/\bawait\b/.test(body), 'resume() ไม่ await อะไรเลย — ถ้ารอ ก็ไม่มีประโยชน์');
+  ok(/localGet\(MIRROR\(id\)/.test(body), 'resume() อ่านสำเนาจากคีย์เดียวกันกับสคริปต์ใน index.html');
+
+  // A board that is live but has no id saves its first point nowhere, and a
+  // board with a blank logbook overwrites the real log on the next write.
+  ok(/api\.boardId = id/.test(body), 'resume() ตั้ง boardId — ไม่งั้นแต้มที่กดระหว่างรอหาย');
+  ok(/logbook = loadLog\(id\)/.test(body), 'resume() โหลดประวัติด้วย — ไม่งั้นแถวแรกทับของเก่า');
+  ok(/shape\(board\)/.test(body), 'resume() ส่งสำเนาผ่าน hydrate — สำเนาเก่าอาจคนละรูปกับรุ่นนี้');
+}
+
+console.log('\nหน้าคนบนกระดานต้องไม่รอให้ใครมอง');
+
+{
+  // loading="lazy" does not just delay a face, it can skip it entirely: a tab
+  // nobody is looking at never satisfies the heuristic, so the portraits start
+  // downloading at the moment somebody switches to the board — on camera.
+  ok(
+    !/loading="lazy"/.test(faceSrc),
+    'Face ไม่ได้ฝัง loading="lazy" ไว้ตายตัว',
+  );
+  ok(
+    /lazy = false/.test(faceSrc),
+    'ค่าตั้งต้นคือโหลดทันที คนที่อยู่ในคลังรูปค่อยขอเลื่อนเอา',
+  );
+  ok(
+    /loading=\{lazy \? 'lazy' : 'eager'\}/.test(faceSrc),
+    'หน้าบนกระดานออกเป็น eager จริง ไม่ใช่แค่ไม่ใส่ attribute',
+  );
 }
 
 console.log('\nสิ่งที่สคริปต์ต้องไม่ทำ');

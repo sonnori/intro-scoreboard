@@ -175,6 +175,7 @@ export function PlayerSheet({ open, seat, onClose }) {
                       name={person.name}
                       color={teamColor}
                       size="68px"
+                      lazy
                     />
                     <span class="psheet__who">{person.name}</span>
                   </button>
@@ -191,6 +192,7 @@ export function PlayerSheet({ open, seat, onClose }) {
                       name={person.name}
                       color={teamColor}
                       size="68px"
+                      lazy
                     />
                     <span class="psheet__who">{person.name}</span>
                   </button>

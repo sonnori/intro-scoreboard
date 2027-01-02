@@ -86,4 +86,60 @@ console.log('\nไม่มีใครเก็บ url ลงกระดาน
   ok(!/src={photo}/.test(face), 'Face ไม่เอาค่าที่เก็บไว้ไปใส่ src ตรง ๆ');
 }
 
+/*
+ * อีกแบบหนึ่งของ "รูปหาย" ที่ไม่ได้อยู่ที่ url เลย
+ *
+ * รูปไม่ได้อยู่ในเอกสารกระดาน มันอยู่ใน subcollection แยก และ readBoard เป็น
+ * คนเอามาประกบกลับ ทุกเครื่องที่เปิดกระดานนี้ค้างไว้ฟัง **เอกสาร** ใบนั้นอยู่
+ * พอเอกสารขยับเมื่อไหร่มันจะอ่านกระดานใหม่ทั้งใบ ซึ่งแปลว่าอ่าน subcollection
+ * ด้วย — เพราะงั้นเอกสารจะถูกเขียนออกไปบอกว่ามีใครอยู่บนกระดาน ก่อนที่รูปของ
+ * คนนั้นจะถึงฐานข้อมูลไม่ได้
+ *
+ * เมื่อก่อนเป็นแบบนั้น เพิ่มคนเข้ากระดานแล้วเอกสารไปก่อน ตัวฟังตื่นตอนเซิร์ฟเวอร์
+ * ตอบรับ อ่านกระดานใหม่ขณะที่รูปยังไม่ถูกเขียน ไม่เจอรูปของคนที่เพิ่งเพิ่ม เลยใส่
+ * ตัวอักษรลงในวงแทน แล้วก็ค้างอยู่อย่างนั้น เพราะการเขียน subcollection ไม่ทำให้
+ * snapshot ของเอกสารเด้ง จึงไม่มีอะไรมาแก้ให้ — รูปอยู่บนเซิร์ฟเวอร์ครบตลอดเวลา
+ * ผิดแค่บนจอ จนกว่าจะรีโหลด
+ *
+ * ลำดับการเขียนสองอันนี้คือตัวแก้ทั้งหมด และมันอ่านจากโค้ดได้ตรง ๆ จึงดักไว้ตรงนี้
+ * ส่วนการพิสูจน์ว่าวิ่งจริงอยู่ใน db.test.mjs ที่มี Firestore จริงให้ลอง
+ */
+console.log('\nรูปต้องถึงฐานข้อมูลก่อนเอกสารจะประกาศว่ามีคนนี้');
+
+{
+  const strip = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const boards = strip(
+    readFileSync(new URL('../src/data/boards.js', import.meta.url), 'utf8'),
+  );
+
+  const body = (name) => {
+    const at = boards.indexOf(`export async function ${name}(`);
+    return at === -1 ? '' : boards.slice(at, boards.indexOf('\n}', at));
+  };
+
+  const save = body('saveBoard');
+  ok(save.includes('syncPhotos') && save.includes('setDoc'), 'saveBoard เขียนทั้งรูปและเอกสาร');
+  ok(
+    save.indexOf('syncPhotos') < save.indexOf('setDoc'),
+    'และเขียนรูปก่อนเอกสารเสมอ เพราะเอกสารคือตัวประกาศ',
+  );
+  ok(
+    /if \(p\.photo && p\.id\)/.test(save),
+    'คนที่ไม่มี id ไม่ถูกเอาไปตั้งชื่อเอกสารรูป',
+  );
+
+  const create = body('createBoard');
+  ok(create.includes('saveBoard('), 'createBoard สร้างผ่าน saveBoard จึงพารูปของพรีเซ็ตไปด้วย');
+  ok(
+    !/setDoc\(boardRef\(id\)/.test(create),
+    'ไม่เขียนเอกสารเองตรง ๆ ซึ่งเคยทำให้กระดานจากพรีเซ็ตไม่มีรูปสักคน',
+  );
+
+  const imported = body('importBoard');
+  ok(
+    imported.includes('createBoard(') || imported.includes('saveBoard('),
+    'นำเข้าก็ไปทางเดียวกัน',
+  );
+}
+
 console.log('');

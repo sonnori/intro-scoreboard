@@ -18,7 +18,7 @@ import {
   signInWithCredential,
   signOut,
 } from 'firebase/auth';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, doc, getDocs, onSnapshot } from 'firebase/firestore';
 
 const PROJECT = 'rgf-scoreboard';
 const REST = `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents`;
@@ -49,7 +49,14 @@ await fetch(`${REST}/allowlist/${CREW_GOOGLE}`, {
 });
 
 const { auth } = await import('../src/data/firebase.js');
-const db = await import('../src/data/boards.js');
+/* Boards and people are two modules and this file uses both. It used to reach
+   for writePreset and readPeople through boards.js, which has never exported
+   them, so every run died at the preset section — unnoticed, because this
+   file is not in `npm test`. */
+const db = {
+  ...(await import('../src/data/boards.js')),
+  ...(await import('../src/data/people.js')),
+};
 const { defaults } = await import('../src/core/match.js');
 const { CREW, signIn, explain } = await import('../src/data/auth.js');
 
@@ -180,6 +187,49 @@ is('อ่านกลับมารูปติดมาด้วย', back.te
 is('คนที่ไม่มีรูปก็ยังไม่มี', back.teams.a.players[0].photo, '');
 is('คะแนนที่อ่านกลับมาเป็นศูนย์ เพราะมันไม่ได้อยู่ที่นี่', back.teams.a.players[1].points, 0);
 
+/*
+ * เครื่องที่เปิดกระดานค้างไว้ ต้องไม่เห็นหน้าใครหายตอนมีคนเพิ่มคนเข้ามา
+ *
+ * นี่คือบั๊ก "avatar หาย" ตัวจริง และมันไม่ได้อยู่ใน CSS เลยสักนิด session.js
+ * ฟังเอกสารกระดานใบเดียว พอขยับก็อ่านกระดานใหม่ทั้งใบ ซึ่งรวมถึง subcollection
+ * รูป — เมื่อก่อน saveBoard เขียนเอกสารก่อนแล้วค่อยเขียนรูป ตัวฟังจึงอ่านทัน
+ * ตอนที่รูปยังไม่ลง เจอคนใหม่ไม่มีรูป แล้วใส่ตัวอักษรลงไปแทน จากนั้นก็ค้าง
+ * เพราะการเขียน subcollection ไม่ทำให้ snapshot ของเอกสารเด้งอีกรอบ
+ *
+ * เทสต์นี้ทำอย่างที่หน้ากระดานทำเป๊ะ ๆ คือฟังเอกสาร แล้วพอตื่นก็อ่านกระดานใหม่
+ */
+console.log('\nเพิ่มคนแล้วเครื่องที่เปิดค้างไว้ต้องไม่เห็นหน้าใครหาย');
+{
+  const { db: store } = await import('../src/data/firebase.js');
+  const seen = [];
+  let wake;
+  const woken = new Promise((resolve) => {
+    wake = resolve;
+  });
+  const stop = onSnapshot(doc(store, 'boards', id), (snap) => {
+    if (snap.metadata.hasPendingWrites || !snap.exists()) return;
+    db.readBoard(id).then((board) => {
+      if (!board) return;
+      const shot = board.teams.a.players.map((p) => Boolean(p.photo));
+      seen.push(shot);
+      // onSnapshot answers once the moment it is attached; the one worth
+      // looking at is the one carrying the line-up the save just wrote.
+      if (shot.length === 3) wake();
+    });
+  });
+
+  const joined = structuredClone(played);
+  joined.teams.a.players.push({ id: 'p3', name: 'กัน', photo: 'หน้ากันที่เพิ่งเพิ่ม', points: 0 });
+  await db.saveBoard(id, joined, 'เทป 12 — ทายอินโทร');
+  await Promise.race([woken, new Promise((r) => setTimeout(r, 4000))]);
+  stop();
+
+  const last = seen[seen.length - 1];
+  ok('ตัวฟังตื่นจริง ไม่ใช่เทสต์ที่ผ่านเพราะไม่มีอะไรเกิดขึ้น', seen.length > 0);
+  is('พอตื่นแล้วอ่านใหม่ คนที่เพิ่งเพิ่มมีรูปแล้ว', last?.[2], true);
+  is('และคนเดิมที่เคยมีรูปก็ยังมี', last?.[1], true);
+}
+
 console.log('\nพรีเซ็ต');
 const presetId = await db.writePreset({
   name: 'ชาวบ้าน vs ศิลปิน',
@@ -199,6 +249,12 @@ const fromPreset = await db.createBoard('เทป 13', presets[0]);
 const copy = await db.readBoard(fromPreset);
 is('กระดานที่สร้างจากพรีเซ็ตได้ชื่อทีมมาด้วย', copy.teams.a.name, 'ชาวบ้าน');
 is('แต่ชื่อกระดานเป็นของตัวเอง', copy.name, 'เทป 13');
+/* เคยหายตรงนี้ทั้งกระดาน createBoard เขียนแต่เอกสาร และเอกสารไม่เก็บรูปโดยตั้งใจ
+   รูปของพรีเซ็ตจึงไม่ได้ถูกเขียนลงที่ไหนเลย ทุกคนบนกระดานใหม่ขึ้นเป็นตัวอักษร
+   และรีโหลดกี่ครั้งก็ไม่กลับมา เพราะไม่เคยมีรูปอยู่ตั้งแต่ต้น */
+is('รูปของพรีเซ็ตติดไปกับกระดานใหม่ด้วย', copy.teams.a.players[0].photo, 'หน้านา');
+ok('คนที่มาจากพรีเซ็ตได้ id ของตัวเอง ไม่งั้นรูปไม่มีที่อยู่และแต้มไม่มีที่ลง',
+   Boolean(copy.teams.a.players[0].id));
 
 // Change the copy; the preset it came from must not move.
 copy.teams.a.name = 'เปลี่ยนแล้ว';

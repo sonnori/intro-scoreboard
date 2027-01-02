@@ -29,7 +29,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { syncPhotos, dropPhotos, PHOTOS } from './photos.js';
-import { defaults, hydrate } from '../core/match.js';
+import { defaults, hydrate, makePlayer } from '../core/match.js';
 import { themeById } from '../core/themes.js';
 
 const BOARDS = 'boards';
@@ -144,34 +144,68 @@ export async function createBoard(name, seed, theme) {
   const state = hydrate(seed ? structuredClone(seed) : defaults());
   // An explicit pick beats whatever look the preset was saved wearing.
   if (theme) state.theme = theme;
-  await setDoc(boardRef(id), forStorage(state, name));
+  // A board files a face by player id and lands a point on a player id, but a
+  // preset keeps its faces by SLOT and a line-up out of a file may carry no
+  // ids at all. Anybody arriving without one gets one here, or their photo
+  // has nowhere to be filed and their score has nowhere to land.
+  const seated = (list) => (list || []).map((p) => (p.id ? p : { ...p, id: makePlayer(p.name).id }));
+  state.teams.a.players = seated(state.teams.a.players);
+  state.teams.b.players = seated(state.teams.b.players);
+  state.solo.players = seated(state.solo.players);
+  // THE BUG THIS FIXES. This wrote the document and nothing else, and
+  // forStorage strips photos out of a document on purpose — so a board
+  // started from a preset arrived with every face replaced by a letter, and
+  // no amount of reloading brought them back, because the faces had never
+  // been written anywhere. A preset is the one seed that always carries
+  // photos, and starting from a preset is what the front door's form is for.
+  // saveBoard is the only thing that knows a board is a document AND a
+  // subcollection; nothing that creates one may go around it.
+  await saveBoard(id, state, name);
   return id;
 }
 
-/**
- * Create a board from a line-up that already has photos on it — the path an
- * import takes. `createBoard` cannot do this: it writes the document only, so
- * a seed's faces would be dropped on the floor.
- */
+/** The same thing, for a line-up brought in from a file. createBoard already
+    clones and hydrates whatever seed it is handed, so there is nothing left
+    for this to do but say what it is for. */
 export async function importBoard(name, state) {
-  const id = newId();
-  await saveBoard(id, hydrate(structuredClone(state)), name);
-  return id;
+  return createBoard(name, state);
 }
 
 /**
  * Save the setup. Photos are written only where they changed, because a
  * portrait is ~70 KB and rewriting eight of them on every rename would be
  * both slow and a waste of the daily write quota.
+ *
+ * THE ORDER OF THE TWO WRITES IS THE FIX, and it is the whole of it.
+ *
+ * Writing the document is not just storing it — it is an ANNOUNCEMENT. Every
+ * open copy of this board is listening to that one document (session.js,
+ * `subscribe`), and what they do when it changes is re-read the board, which
+ * means reading this subcollection. So the document must never be published
+ * describing a line-up whose faces are not in the database yet.
+ *
+ * It used to be. Adding somebody to a board wrote the document, the listener
+ * woke on the server's acknowledgement, re-read the board before the photo
+ * batch below had committed, found no face for the new player and put a
+ * letter in their ring. And there it stayed — a subcollection write fires no
+ * document snapshot, so nothing ever came along to correct it. The face was
+ * on the server the whole time; only the screen was wrong, until a reload.
+ * That is the "avatar หาย" bug, and it survived three attempts at it in the
+ * CSS because nothing was wrong with the CSS.
+ *
+ * Photos first also means a failed photo write takes the document write down
+ * with it, so a board is never saved announcing faces that never arrived.
  */
 export async function saveBoard(id, state, name) {
-  await setDoc(boardRef(id), forStorage(state, name ?? state.name ?? ''));
-
   const want = new Map();
   for (const list of [state.teams.a.players, state.teams.b.players, state.solo.players]) {
-    for (const p of list) if (p.photo) want.set(p.id, p.photo);
+    // A player with no id cannot be keyed to a photo — readBoard looks one up
+    // by id — and `doc(ref, undefined)` throws, taking the whole save with it.
+    for (const p of list) if (p.photo && p.id) want.set(p.id, p.photo);
   }
+
   await syncPhotos(photosRef(id), want);
+  await setDoc(boardRef(id), forStorage(state, name ?? state.name ?? ''));
 }
 
 /**

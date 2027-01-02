@@ -35,6 +35,11 @@
       transform var(--t-mid) var(--ease),
       border-color var(--t-fast) var(--ease),
       box-shadow var(--t-fast) var(--ease);
+    /* So the tools below can ask how wide this card ended up. A theme sizes
+       a card from the row, never from its contents, so containing the inline
+       size costs nothing. See .pcard__tools. */
+    container-type: inline-size;
+    container-name: pcard;
     /*
      * NO overflow: hidden.
      *
@@ -93,11 +98,55 @@
     color: var(--team);
   }
 
+  /*
+   * The row of small controls under the score, and it must fit the card.
+   *
+   * THE BUG THIS FIXES. สกอร์แบทเทิล divides a panel between however many
+   * people are standing in it, so five in a team on a laptop is a 70px card
+   * — while this row of three is 99px wide and had nothing telling it to
+   * shrink. The overspill landed on the NEXT card, and a card deliberately
+   * does not clip (see .pcard above), so the neighbour's − came to rest
+   * exactly on top of this card's แก้. Reaching for แก้ took a point off
+   * somebody instead of opening their card. Nothing showed: both buttons are
+   * transparent until the pointer is on them, so the row only looked tidy.
+   *
+   * What gives when it is tight is the key hint — it is a reminder of a
+   * shortcut, while the other two are controls. overflow is the guarantee
+   * underneath: whatever a theme does to the width, this row can never reach
+   * another card again.
+   */
   .pcard__tools {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: var(--sp-2);
     min-height: 26px;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  /* Tighten first, then let it wrap — nothing is dropped. A 70px card cannot
+     hold all three on one line even squeezed, and every card in a roster is
+     the same width, so they all wrap together and the row stays level. The
+     key hint stays: on a crowded board it is the letters the operator is
+     driving by, and it is the piece with no other home on screen. */
+  @container pcard (width < 100px) {
+    .pcard__tools {
+      flex-wrap: wrap;
+      gap: 2px;
+    }
+
+    .pcard__minus,
+    .pcard__edit {
+      min-width: 18px;
+      padding: 0 4px;
+      font-size: var(--fs-xs);
+    }
+
+    .pcard__key {
+      min-width: 16px;
+      padding: 3px 4px;
+    }
   }
 
   .pcard__minus,
